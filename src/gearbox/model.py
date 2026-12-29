@@ -68,7 +68,8 @@ def build_model(cfg=None, moving_angle=0.0):
         Part("sun", f"Bánh răng sun {d.zs}T", PRINT, gear_parts.sun(d), [at(d.sun_z0, rot=sun_rot)], "#ef7d22", 3.2, flip=True,
              dims={"Số răng": d.zs, "Mô-đun": d.m, "Đường kính đỉnh": 2 * d.sun_tip_r, "Lỗ trục": d.sun_bore,
                    "Cao": d.hub_h + d.w, "Hub": d.hub_d}),
-        Part("grub_screw", "Vít chặn M3x4", BUY, None, [None] * len(d.grub_angles), note="Giữ sun trên trục motor"),
+        Part("grub_screw", "Vít chặn M3x4", BUY, None, [None] * len(d.grub_angles),
+             note="Giữ sun trên trục dẫn" if d.stacked else "Giữ sun trên trục motor"),
         Part("planet", f"Bánh răng planet {d.zp}T", PRINT, gear_parts.planet(d), on_planets(d.gear_z0), "#37b36b", 4.2,
              dims={"Số răng": d.zp, "Mô-đun": d.m, "Đường kính đỉnh": 2 * d.planet_tip_r, "Lỗ ổ đỡ": d.planet_bore, "Bề rộng": d.w}),
     ]
@@ -95,6 +96,11 @@ def build_model(cfg=None, moving_angle=0.0):
         Part("cap_screw", f"Vít M3x{d.cap_screw_l} đầu trụ", BUY, hardware.screw(d.cap_screw_l), [at(0.2, x, y) for x, y in lugs], "#22252b", 13.5,
              note="Siết nắp, tấm đế và đai ốc"),
     ]
+    if d.stacked:                       # sits on another gearbox instead of a motor
+        parts = [p for p in parts if p.id not in ("motor", "motor_screw")]
+        parts.append(Part("plate_washer", "Vòng đệm tấm đế", PRINT, housing.plate_washer(d), [at(d.washer_z0)], "#f2a930", 1.35,
+                          note="Đặt vào tấm đế", dims={"Đường kính đĩa": d.washer_od, "Lỗ giữa": d.washer_bore_d,
+                                                        "Dày": d.washer_h, "Tai rộng": d.washer_tab_w}))
     return SimpleNamespace(design=d, parts=parts)
 
 

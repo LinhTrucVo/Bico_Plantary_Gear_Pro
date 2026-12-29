@@ -1,8 +1,23 @@
-"""Static printed parts: plate, ring key, spacer ring, cap."""
+"""Static printed parts: plate, plate washer, ring key, spacer ring, cap."""
 from __future__ import annotations
 
+from build123d import Box, Pos, Rot
+
 from ..design import NEMA17
-from .common import cyl, hexagon, polar, single, tube
+from .common import BOTTOM, cyl, hexagon, polar, single, tube
+
+
+def _ear(r0, r1, width, deg, h, z=0.0):
+    """Radial rectangular block from radius r0 to r1."""
+    return Rot(0, 0, deg) * Pos((r0 + r1) / 2, 0, z) * Box(r1 - r0, width, h, align=BOTTOM)
+
+
+def plate_washer(d):
+    """Stacked stage only: rests on the four ledges in the plate bore, under the planets."""
+    body = cyl(d.washer_od, d.washer_h)
+    for deg in d.washer_angles:
+        body += _ear(d.washer_od / 2 - 1, d.washer_tab_r, d.washer_tab_w, deg, d.washer_h)
+    return single(body - cyl(d.washer_bore_d, d.washer_h))
 
 
 def plate(d):
@@ -12,11 +27,16 @@ def plate(d):
         body += cyl(d.lug_d, d.wall_z, 0, *polar(d.lug_r, deg))
     body -= cyl(d.ring_seat_d, d.wall_z, d.floor_z)
     body += cyl(d.boss_d, d.boss_z - d.floor_z, d.floor_z)
-    body -= cyl(d.pilot_d, d.boss_z)
-    p = NEMA17.pitch / 2
-    for x, y in ((p, p), (-p, p), (-p, -p), (p, -p)):
-        body -= cyl(d.m3_hole_d, d.boss_z, 0, x, y)
-        body -= cyl(d.m3_head_d, d.boss_z, d.motor_seat_z, x, y)
+    if d.stacked:                                  # no motor: bore for the shaft below, ledges for the washer ears
+        body -= cyl(d.stack_bore_d, d.boss_z)
+        for deg in d.washer_angles:
+            body -= _ear(d.stack_bore_d / 2 - 1, d.washer_seat_r, d.washer_seat_w, deg, d.washer_h, d.washer_z0)
+    else:
+        body -= cyl(d.pilot_d, d.boss_z)
+        p = NEMA17.pitch / 2
+        for x, y in ((p, p), (-p, p), (-p, -p), (p, -p)):
+            body -= cyl(d.m3_hole_d, d.boss_z, 0, x, y)
+            body -= cyl(d.m3_head_d, d.boss_z, d.motor_seat_z, x, y)
     for deg in d.lug_angles:
         x, y = polar(d.lug_r, deg)
         body -= cyl(d.m3_hole_d, d.wall_z, 0, x, y)

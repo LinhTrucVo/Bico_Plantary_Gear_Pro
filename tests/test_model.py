@@ -16,6 +16,7 @@ CONFIGS = {
     "odd_planet": {"ratio": "4.8:1", "motor_shaft": "round", "motor_shaft_length": 14, "fit_hole": 0, "shaft_fit": 0},
     "loose": {"ratio": "5:1", "output_support": "6808", "planet_support": "bushing", "fit_hole": 0.5, "backlash": 0.5,
               "housing_wall": 8, "ring_wall": 6, "carrier_disc": 10},
+    "stacked": {"stacked": "yes"},
 }
 
 

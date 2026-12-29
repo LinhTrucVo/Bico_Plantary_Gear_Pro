@@ -26,6 +26,8 @@ NEMA17 = SimpleNamespace(size=42.3, length=40, pilot_d=22, pilot_h=2, pitch=31, 
 M3 = SimpleNamespace(d=3.0, head_d=5.5, head_h=3.0, nut_af=5.5, nut_h=2.4, tap_d=2.6)
 M3_LENGTHS = (6, 8, 10, 12, 16, 20, 25, 30, 35, 40, 45, 50, 55, 60)
 PIN_LENGTHS = (10, 12, 14, 16, 18, 20, 24)      # ISO 2338 dowel pins
+# Stacked stage: a washer with 4 ears narrows the plate bore under the planets.  z0 = its underside.
+WASHER = SimpleNamespace(z0=2.8, bore=14.0, tab_r=21.2, tab_w=10.0, angles=(0, 90, 180, 270))
 
 
 class Design:
@@ -78,8 +80,8 @@ class Design:
         self.web_t = 1.2                                 # web of the spacer ring under the outer race
         self.bearing_z0 = self.web_z + self.web_t
         self.bearing_z1 = self.bearing_z0 + s.width
-        self.lip_z = self.bearing_z1 + 0.1               # 0.1 axial slack so the 4 screws clamp plate and cap
-        self.cap_z1 = self.lip_z + 1.2
+        self.lip_z = self.bearing_z1 + 0.2               # 0.2 axial slack so the 4 screws clamp plate and cap
+        self.cap_z1 = self.lip_z + 1.5
         self.shaft_z1 = self.cap_z1 + c.shaft_extra
         self.height = self.cap_z1
 
@@ -96,6 +98,14 @@ class Design:
         self.nut_af, self.nut_depth = M3.nut_af + fit, M3.nut_h + 0.4
         self.boss_d = 2 * self.ring_tip_r - 1.2
         self.pilot_d = NEMA17.pilot_d + fit              # centres the plate on the motor; the sun passes through it
+        # stacked stage: the output shaft of the stage below turns inside the plate, under the washer
+        self.stacked = c.stacked == "yes"
+        self.stack_bore_d = s.bore + 2 * fit
+        self.washer_z0, self.washer_h = WASHER.z0, self.boss_z - WASHER.z0
+        self.washer_od, self.washer_bore_d = s.bore, WASHER.bore + fit
+        self.washer_tab_r, self.washer_tab_w = WASHER.tab_r, WASHER.tab_w
+        self.washer_seat_r, self.washer_seat_w = WASHER.tab_r + fit, WASHER.tab_w + 2 * fit
+        self.washer_angles = WASHER.angles
         self.key_d, self.key_r = 4.0, self.ring_od / 2 + 0.5
         self.key_angle = c.ring_key_angle
         self.key_h = self.wall_z - self.floor_z
@@ -122,7 +132,8 @@ class Design:
         self.disc_d = max(2 * (self.a + self.pin_d / 2 + 3), self.support.abut_in + 2)
         self.shaft_d = self.support.bore + c.shaft_fit
         self.shoulder_d = self.support.abut_in
-        self.out_hole_d, self.out_bore_d = c.output_hole_d + fit, c.output_bore_d + fit
+        # the centre bore takes a driven shaft: 0.1 more than other holes
+        self.out_hole_d, self.out_bore_d = c.output_hole_d + fit, c.output_bore_d + fit + 0.1
         self.out_pcd_r, self.out_depth = c.output_hole_pcd / 2, c.output_hole_depth
         self.groove = c.output_groove
         # a long motor shaft reaches into the carrier: blind relief hole
@@ -133,6 +144,8 @@ class Design:
     # ------------------------------------------------------------------ sun
     def _sun(self, c, fit):
         self.sun_z0 = NEMA17.pilot_h + 0.4
+        if self.stacked:                                  # clear the output shaft of the stage below
+            self.sun_z0 = max(self.sun_z0, c.shaft_extra + 0.2)
         self.hub_h, self.hub_d = self.gear_z0 - self.sun_z0, 12.0
         self.d_shaft = c.motor_shaft == "d"
         self.sun_bore = NEMA17.shaft_d + fit
@@ -157,7 +170,12 @@ class Design:
         key_to_screw = math.sqrt(self.key_r ** 2 + self.lug_r ** 2 - 2 * self.key_r * self.lug_r * math.cos(math.radians(nearest)))
         out_r = self.out_hole_d / 2 + self.groove
         W = MIN_WALL
-        return [
+        stack = [
+            ("Khe giữa trục tầng dưới và vòng đệm", self.washer_z0 - self.cfg.shaft_extra, 0.3, "Giảm phần trục ra nhô khỏi nắp."),
+            ("Độ dày vòng đệm tấm đế", self.washer_h, 2, "Tăng độ dày sàn tấm đế."),
+            ("Gờ tấm đế quanh hốc vòng đệm", self.boss_d / 2 - self.washer_seat_r, W, ""),
+        ] if self.stacked else []
+        return stack + [
             ("Thành sun quanh lỗ trục", self.sun_root_r - self.sun_bore / 2, W, ""),
             ("Trục motor ăn vào sun", self.shaft_grip, 8, "Trục motor quá ngắn."),
             ("Nhựa quanh lỗ vít chặn sun", (self.hub_h - M3.tap_d) / 2, 0.9, "Tăng độ dày sàn tấm đế."),

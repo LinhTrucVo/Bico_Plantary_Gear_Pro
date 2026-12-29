@@ -32,6 +32,10 @@ Each file is one gearbox version and lists only the options that differ on purpo
 
 To add a version, add a file such as `configs/ratio6.json` containing `{ "ratio": "6:1" }`.
 
+#### Stacked stages
+
+`{ "stacked": "yes" }` (off by default) makes a stage that sits on top of another gearbox instead of a motor. Its plate has a Ø40 bore for the output shaft of the stage below, plus a plate washer. It has no motor or motor screws. Build the bottom stage without this option.
+
 ### `src/gearbox/`
 
 Data flows `config.py` → `design.py` → `model.py` → exports and checks. Read them in that order to learn the project.
