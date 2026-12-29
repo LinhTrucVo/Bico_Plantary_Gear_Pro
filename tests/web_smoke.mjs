@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { loadPyodide } from "pyodide";
 
-const site = process.argv[2] ?? "site";
+const site = process.argv[2] ?? "_site";
 const read = (name) => fs.readFileSync(`${site}/${name}`);
 
 const py = await loadPyodide();

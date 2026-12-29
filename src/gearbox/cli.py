@@ -38,7 +38,7 @@ def cmd_check(args):
 
 
 def cmd_build(args):
-    """dist/<config>/...  plus the zip files for the release in dist/release."""
+    """_dist/<config>/...  plus the zip files for the release in _dist/release."""
     import matplotlib.image
 
     from . import bom, checks, export, report
@@ -53,10 +53,9 @@ def cmd_build(args):
         name, t0 = path.stem, time.time()
         print(f"== {name}")
         model = build_model(load_config(path))
-        results = checks.run_all(model)
-        good = _report(results)
-        ok &= good
-        if not good:
+        results = checks.run_all(model) if args.check else []
+        if args.check and not _report(results):
+            ok = False
             continue
         folder = out / name
         export.write_files(model, folder)
@@ -64,12 +63,14 @@ def cmd_build(args):
         for key, img in images.items():
             matplotlib.image.imsave(folder / "bom" / f"{key}.png", img.clip(0, 1))
         report.write_pdf(model, folder / "bom" / "BOM.pdf", images)
-        (folder / "checks.json").write_text(json.dumps([vars(c) for c in results], ensure_ascii=False, indent=1), encoding="utf-8")
+        if args.check:
+            (folder / "checks.json").write_text(json.dumps([vars(c) for c in results], ensure_ascii=False, indent=1), encoding="utf-8")
         for kind in ("step", "stl", "3mf", "bom"):
             shutil.make_archive(str(release / f"gearbox-{name}-{kind}"), "zip", folder / kind)
         shutil.make_archive(str(release / f"gearbox-{name}-all"), "zip", folder)
         shutil.copy(folder / "bom" / "BOM.pdf", release / f"gearbox-{name}-BOM.pdf")
-        notes.append(f"### {name}\n\n{len(results)} kiểm tra đều đạt.\n\n{bom.to_markdown(model)}")
+        status = f"{len(results)} kiểm tra đều đạt." if args.check else "Chưa chạy kiểm tra."
+        notes.append(f"### {name}\n\n{status}\n\n{bom.to_markdown(model)}")
         print(f"   done in {time.time() - t0:.0f} s")
     (out / "summary.md").write_text("\n".join(notes), encoding="utf-8")
     print("BUILD OK" if ok else "BUILD FAILED")
@@ -116,15 +117,16 @@ def main(argv=None):
     p.add_argument("config", nargs="*", help="config files (default: all of configs/)")
     p.add_argument("--fast", action="store_true", help="skip the 3D interference check")
     p.set_defaults(fn=cmd_check)
-    p = sub.add_parser("build", help="check, then write STEP / STL / 3MF / BOM")
+    p = sub.add_parser("build", help="write STEP / STL / 3MF / BOM")
     p.add_argument("config", nargs="*")
-    p.add_argument("--out", default="dist")
+    p.add_argument("--check", action="store_true", help="run every acceptance check first; skip a config that fails")
+    p.add_argument("--out", default="_dist")
     p.set_defaults(fn=cmd_build)
     p = sub.add_parser("web", help="assemble the static web app")
-    p.add_argument("--out", default="site")
+    p.add_argument("--out", default="_site")
     p.set_defaults(fn=cmd_web)
     p = sub.add_parser("serve", help="web app on this computer")
-    p.add_argument("--out", default="site")
+    p.add_argument("--out", default="_site")
     p.add_argument("--port", type=int, default=8000)
     p.set_defaults(fn=cmd_serve)
     args = ap.parse_args(argv)

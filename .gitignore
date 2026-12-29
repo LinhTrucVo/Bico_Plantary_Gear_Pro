@@ -1,6 +1,6 @@
 # generated: never commit build products, download them from Releases
-dist/
-site/
+_dist/
+_site/
 .venv/
 __pycache__/
 *.pyc
