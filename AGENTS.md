@@ -14,7 +14,7 @@ Project overview, folder structure, file roles and commands are in [README.md](R
 Commands are described in the README.
 
 - Docs only: nothing to run.
-- `config.py`, `design.py`, `gears.py`, `parts/`, `model.py`: `gearbox check`, then `pytest` (about 2 min).
+- `config.py`, `design.py`, `gears.py`, `parts/`, `model.py`: `gearbox check`, then `pytest` (about 5 min).
 - Export, BOM, report: `pytest`, then `gearbox build`.
 - `web/`, `webapi.py`: `gearbox web`.
 
@@ -22,6 +22,7 @@ Commands are described in the README.
 
 ## Rules
 
+- The geometry must match the original FreeCAD project (see README). Do not "fix" a dimension here unless the user asks.
 - Keep `build` free of checks by default. Testing is a separate command. CI uses `build --check`; keep that.
 - Never edit or commit the generated `_` folders.
 - Add an option only in `OPTIONS`, then use it in `design.py` or `parts/`. The web form is generated: do not hardcode options in `web/app.js`.

@@ -1,7 +1,9 @@
-"""Acceptance checks.  A build with a failed check is not released (docs/SPEC.md lists what they stand for)."""
+"""Acceptance checks.  A build with a failed check is not released."""
 from __future__ import annotations
 
 from dataclasses import dataclass
+
+from nanocct.BRepTools import BRepTools
 
 from . import gears
 from .meshio import mesh_volume, open_edges, tessellate
@@ -29,11 +31,19 @@ def check_solids(parts):
     """Every printed part: one valid solid and a watertight mesh of the same volume."""
     out = []
     for p in parts:
+        # validity of the B-rep itself: a mesh left on the tiny edges of the ring teeth would be reported as invalid
+        BRepTools.Clean_s(p.shape.wrapped)
+        valid = bool(p.shape.is_valid)
         verts, tris = tessellate(p.shape)
         gaps, vol, mesh = open_edges(tris), p.shape.volume, mesh_volume(verts, tris)
-        ok = bool(p.shape.is_valid) and gaps == 0 and abs(mesh - vol) < 0.01 * vol
+        ok = valid and gaps == 0 and abs(mesh - vol) < 0.01 * vol
         out.append(Check(f"Khối in được: {p.name}", ok, f"{vol / 1000:.1f} cm³, {gaps} cạnh hở"))
     return out
+
+
+# Parts of the assembly that are never installed together: the D-flat key replaces the flat of a D shaft (the motor model
+# is round), and the plate washer is for stacked stages, where there is no motor screw under it.
+ALTERNATIVES = {frozenset(("motor", "shaft_key")), frozenset(("motor_screw", "plate_washer"))}
 
 
 def interference(model):
@@ -42,10 +52,12 @@ def interference(model):
     for p in model.parts:
         for i, loc in enumerate(p.places if p.shape is not None else []):
             s = loc * p.shape
-            placed.append((f"{p.id}_{i + 1}", s, s.bounding_box()))
+            placed.append((f"{p.id}_{i + 1}", p.id, s, s.bounding_box()))
     found = []
-    for i, (na, a, ba) in enumerate(placed):
-        for nb, b, bb in placed[i + 1:]:
+    for i, (na, ida, a, ba) in enumerate(placed):
+        for nb, idb, b, bb in placed[i + 1:]:
+            if frozenset((ida, idb)) in ALTERNATIVES:
+                continue
             if any(getattr(ba.min, k) > getattr(bb.max, k) - 1e-6 or getattr(bb.min, k) > getattr(ba.max, k) - 1e-6 for k in "XYZ"):
                 continue
             common = a.intersect(b)

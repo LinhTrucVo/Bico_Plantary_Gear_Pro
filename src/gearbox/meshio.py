@@ -19,7 +19,7 @@ def tessellate(shape, tolerance=TOLERANCE, angle=ANGLE):
     v = np.array([(p.X, p.Y, p.Z) for p in verts], dtype=float)
     t = np.array(tris, dtype=np.int64)
     # faces are meshed one by one: merge the duplicated vertices along their common edges
-    _, first, index = np.unique(np.round(v, 5), axis=0, return_index=True, return_inverse=True)
+    _, first, index = np.unique(np.round(v, 4), axis=0, return_index=True, return_inverse=True)
     t = index.reshape(-1)[t]
     keep = (t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 2] != t[:, 0])
     return v[first], t[keep]

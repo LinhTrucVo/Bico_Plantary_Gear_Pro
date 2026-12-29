@@ -175,7 +175,7 @@ for (const b of document.querySelectorAll("[data-kinds]")) {
     status("Đang tạo file, có thể mất đến một phút...");
     try {
       const bytes = await ask({ cmd: "download", config: JSON.stringify(values), kinds: b.dataset.kinds.split(",") });
-      save(bytes, `gearbox-${String(values.ratio).replace(":", "-")}-${b.dataset.name}.zip`, "application/zip");
+      save(bytes, `gearbox-${values.output_support}-${b.dataset.name}.zip`, "application/zip");
       busy = false;
       idle();
     } catch (e) {

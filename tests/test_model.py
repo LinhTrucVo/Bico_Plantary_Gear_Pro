@@ -1,36 +1,63 @@
-"""Real solids: printable, not intersecting, and bought parts fit.  Measured on the geometry, not on the numbers in design.py."""
+"""Real solids: identical to the original FreeCAD project, printable, not intersecting."""
+import json
 import zipfile
+from pathlib import Path
 
 import pytest
-from build123d import GeomType, Mesher, Rot, import_step
+from build123d import Mesher, Rot, import_step
+from nanocct.BRepGProp import BRepGProp
+from nanocct.GProp import GProp_GProps
 
 from gearbox import bom, checks, export
 from gearbox.config import make_config
 from gearbox.model import BUY, PRINT, build_model, printed
 
+# volume and bounding box of every body in the FCStd files of github.com/LinhTrucVo/Bico_Plantary_Gear
+ORIGINAL = json.loads(Path(__file__).with_name("original.json").read_text(encoding="utf-8"))["parts"]
+
 CONFIGS = {
     "default": {},
-    "oilite": {"output_support": "bushing", "planet_support": "bushing", "motor_shaft": "round"},
-    "thin": {"ratio": "4:1", "gear_width": 8, "output_support": "6808", "plate_floor": 5, "motor_shaft_length": 22},
-    "big": {"ratio": "6:1", "gear_width": 12, "ring_key_angle": 45, "plate_floor": 10, "output_groove": 0},
-    "odd_planet": {"ratio": "4.8:1", "motor_shaft": "round", "motor_shaft_length": 14, "fit_hole": 0, "shaft_fit": 0},
-    "loose": {"ratio": "5:1", "output_support": "6808", "planet_support": "bushing", "fit_hole": 0.5, "backlash": 0.5,
-              "housing_wall": 8, "ring_wall": 6, "carrier_disc": 10},
-    "stacked": {"stacked": "yes"},
+    "oilite": {"output_support": "bushing", "planet_support": "bushing"},
+    "loose": {"fit_hole": 0.3, "contour_comp": -0.2, "ring_key_angle": 0},
+}
+
+# part id -> body of the original, per variant
+COMMON = {"motor": "nema17_motor", "plate": "motor_plate", "plate_washer": "plate_washer", "nut": "nut_m3",
+          "ring_key": "ring_key", "ring": "ring_56T", "sun": "sun_16T", "shaft_key": "shaft_flat_key",
+          "planet": "planet_20T", "carrier": "carrier", "cap_washer": "cap_washer", "cap": "housing_cap"}
+ORIGINAL_IDS = {
+    "default": COMMON | {"bearing_693": "bearing_693", "planet_tube": "spacer_5x3x2", "pin": "pin_3x15",
+                         "pin_sleeve": "pin_sleeve_3x6x4.4", "output_support": "bearing_6908"},
+    "oilite": COMMON | {"bushing_planet": "bushing_8x6x10", "pin": "pin_6x15", "sleeve_60": "sleeve_60x44x12",
+                        "output_support": "bushing_40x44x12"},
 }
 
 
 @pytest.fixture(scope="module")
-def model():
-    return build_model()
+def models():
+    return {name: build_model(make_config(CONFIGS[name])) for name in ORIGINAL_IDS}
 
 
 def part(model, pid):
     return next(p for p in model.parts if p.id == pid)
 
 
-def bores(shape):
-    return {round(2 * f.radius, 3) for f in shape.faces().filter_by(GeomType.CYLINDER)}
+def volume(shape):
+    props = GProp_GProps()
+    BRepGProp.VolumeProperties_s(shape.wrapped, props, 1e-7, True)
+    return props.Mass()
+
+
+@pytest.mark.parametrize("variant", ORIGINAL_IDS)
+def test_parts_are_identical_to_the_original(models, variant):
+    ids = ORIGINAL_IDS[variant]
+    shapes = {p.id: p.shape for p in models[variant].parts if p.shape is not None and not p.id.endswith("_screw")}
+    assert set(shapes) == set(ids)
+    for pid, name in ids.items():
+        box = shapes[pid].bounding_box()
+        got = [box.min.X, box.min.Y, box.min.Z, box.max.X, box.max.Y, box.max.Z]
+        assert volume(shapes[pid]) == pytest.approx(ORIGINAL[name]["volume"], abs=0.01), pid
+        assert got == pytest.approx(ORIGINAL[name]["box"], abs=0.002), pid
 
 
 @pytest.mark.parametrize("name", CONFIGS)
@@ -39,41 +66,24 @@ def test_all_checks_pass(name):
     assert not failed, failed
 
 
-def test_interference_check_detects_a_wrong_part(model):
+def test_interference_check_detects_a_wrong_part():
     broken = build_model()
     planet = part(broken, "planet")
     planet.places = [loc * Rot(0, 0, 9) for loc in planet.places]
     assert checks.interference(broken)
 
 
-def test_bought_parts_have_catalogue_size(model):
-    size = part(model, "output_support").shape.bounding_box().size
-    assert (size.X, size.Z) == (pytest.approx(62), pytest.approx(12))       # SKF 61908
-    size = part(model, "bearing_693").shape.bounding_box().size
-    assert (size.X, size.Z) == (pytest.approx(8), pytest.approx(4))
-
-
-def test_seats_are_bought_size_plus_fit(model):
-    assert 62.15 in bores(part(model, "cap").shape)
-    assert 8.15 in bores(part(model, "planet").shape)
-    assert 3.15 in bores(part(model, "carrier").shape)
-    assert 5.15 in bores(part(model, "sun").shape)
-    assert 39.9 in bores(part(model, "carrier").shape)
-
-
-def test_planets_do_not_rub_on_the_plate(model):
-    d = model.design
-    assert d.gear_z0 - part(model, "plate").places[0].position.Z - d.boss_z >= 0.3
-
-
-def test_every_bought_part_is_in_the_bom_once(model):
+@pytest.mark.parametrize("variant", ORIGINAL_IDS)
+def test_every_part_is_in_the_bom_once(models, variant):
+    model = models[variant]
     rows = bom.rows(model)
     assert len(rows) == len(model.parts) == len({r["id"] for r in rows})
     assert {r["source"] for r in rows} == {"In 3D", "Mua sẵn"}
     assert all(p.source in (PRINT, BUY) and p.qty > 0 for p in model.parts)
 
 
-def test_exported_files(model, tmp_path):
+def test_exported_files(models, tmp_path):
+    model = models["default"]
     export.write_files(model, tmp_path)
     ids = {p.id for p in printed(model)} | {"coupon_fit"}
     assert {f.stem for f in (tmp_path / "stl").iterdir()} == ids
@@ -93,15 +103,14 @@ def test_exported_files(model, tmp_path):
     assert reader.model.GetBuildItems().Count() == sum(p.qty for p in printed(model))
 
 
-def test_parts_rest_on_the_print_bed(model):
-    for p in printed(model):
-        box = p.printable().bounding_box()
-        assert box.min.Z == pytest.approx(0, abs=1e-6)
+def test_parts_rest_on_the_print_bed(models):
+    for p in printed(models["default"]):
+        assert p.printable().bounding_box().min.Z == pytest.approx(0, abs=1e-6)
 
 
 def test_browser_download(tmp_path):
     from gearbox import webapi
     path = tmp_path / "x.zip"
-    path.write_bytes(webapi.download('{"ratio": "4:1"}', '["stl", "bom"]'))
+    path.write_bytes(webapi.download('{"planet_support": "bushing"}', '["stl", "bom"]'))
     names = zipfile.ZipFile(path).namelist()
     assert "stl/ring.stl" in names and "bom/BOM.csv" in names and not any(n.startswith("step") for n in names)

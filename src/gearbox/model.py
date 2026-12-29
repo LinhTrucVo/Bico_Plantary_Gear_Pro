@@ -1,4 +1,7 @@
-"""The complete gearbox: which parts exist, how many, where they sit.  BOM, exports, checks and the web view all read this."""
+"""The complete gearbox: which parts exist, how many, where they sit.  BOM, exports, checks and the web view all read this.
+
+Positions and exploded-view layers follow common/assembly_lib.py of the original FreeCAD project.
+"""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -34,9 +37,13 @@ class Part:
         return len(self.places)
 
     def printable(self):
-        """Shape in print orientation, resting on z = 0."""
+        """Shape in print orientation, centred on the axis of its bounding box, resting on z = 0."""
         s = Rot(180, 0, 0) * self.shape if self.flip else self.shape
-        return Pos(0, 0, -s.bounding_box().min.Z) * s
+        box = s.bounding_box()
+        x, y = (box.min.X + box.max.X) / 2, (box.min.Y + box.max.Y) / 2
+        if max(abs(x), abs(y)) < 0.5:           # keep gears and round parts on their own axis
+            x = y = 0.0
+        return Pos(-x, -y, -box.min.Z) * s
 
 
 def build_model(cfg=None, moving_angle=0.0):
@@ -48,59 +55,81 @@ def build_model(cfg=None, moving_angle=0.0):
     p = NEMA17.pitch / 2
     motor_xy = [(p, p), (-p, p), (-p, -p), (p, -p)]
     on_planets = lambda z: [at(z, *polar(d.a, ang), rot) for ang, rot in planets]
-    s = d.support
-    f = lambda v: f"{v:g}"
+    on_pins = lambda z: [at(z, *polar(d.a, ang)) for ang, _ in planets]
+    f = lambda v: f"{round(v, 2):g}"
+    # exploded layers: everything above the pins shifts with the number of layers the variant needs
+    carrier_layer = 8 if d.planet_bearings else 6
+    washer_layer = carrier_layer + 1
+    cap_layer = washer_layer + (3 if d.bushing_output else 2)
 
     parts = [
-        Part("motor", "Motor NEMA17", BUY, hardware.motor(d, sun_rot), [at(-NEMA17.length)], "#3c3f46", 0,
-             note=f"Trục Ø5 {'chữ D' if d.d_shaft else 'tròn'}, dài tối đa {f(d.shaft_l)} mm"),
-        Part("motor_screw", f"Vít M3x{d.motor_screw_l} đầu trụ", BUY, hardware.screw(d.motor_screw_l),
-             [at(d.motor_seat_z - d.motor_screw_l, x, y) for x, y in motor_xy], "#22252b", 1.6, note="Tấm đế vào motor"),
-        Part("nut", "Đai ốc M3", BUY, hardware.nut(d), [at(d.nut_depth - M3.nut_h, x, y, g) for (x, y), g in zip(lugs, d.lug_angles)],
-             "#c9ccd3", 0.6, note="Hốc dưới tấm đế"),
-        Part("plate", "Tấm đế", PRINT, housing.plate(d), [at(0)], "#f2c230", 1,
+        Part("motor", "Motor NEMA17 42x40", BUY, hardware.motor(d), [at(0)], "#4d4d54", 0,
+             note=f"Trục tròn Ø{NEMA17.shaft_d}"),
+        Part("plate", "Tấm đế motor", PRINT, housing.plate(d), [at(0)], "#ffd91a", 1,
              dims={"Đường kính thân": d.housing_od, "Cao": d.wall_z, "Độ dày sàn": d.floor_z, "Lỗ đặt ring": d.ring_seat_d,
-                   "Lỗ định tâm motor": d.pilot_d, "Lưới lỗ motor": NEMA17.pitch, "Vòng tròn vít nắp": 2 * d.lug_r}),
-        Part("ring_key", "Chốt chống xoay ring", PRINT, housing.ring_key(d), [at(d.floor_z, *polar(d.key_r, d.key_angle))], "#f59e42", 1.7,
-             dims={"Đường kính": d.key_d, "Dài": d.key_h}),
-        Part("ring", f"Bánh răng ring {d.zr}T", PRINT, gear_parts.ring(d), [at(d.floor_z)], "#3f7ae0", 2.2,
+                   "Lỗ giữa": d.bore_d, "Lưới lỗ NEMA17": NEMA17.pitch, "Vòng tròn vít nắp": 2 * d.lug_r}),
+        Part("plate_washer", "Vòng đệm tấm đế", PRINT, housing.plate_washer(d), [at(d.washer_z0)], "#f2bf33", 1.35,
+             note="Chỉ cho tầng xếp chồng",
+             dims={"Đường kính đĩa": d.washer_od, "Lỗ giữa": d.washer_bore_d, "Dày": d.washer_h, "Tai rộng": d.washer_tab_w}),
+        Part("motor_screw", f"Vít M3x{d.motor_screw_l} đầu trụ", BUY, hardware.screw(d.motor_screw_l, 5.5, 3.0),
+             [at(d.boss_z, x, y) for x, y in motor_xy], "#0d0d0d", 1.5, note="Tấm đế vào motor"),
+        Part("nut", "Đai ốc M3", BUY, hardware.nut(d), [at(0, x, y, g) for (x, y), g in zip(lugs, d.lug_angles)],
+             "#bfbfc7", -0.17, note="Hốc dưới tấm đế"),
+        Part("ring_key", "Chốt chống xoay ring", PRINT, housing.ring_key(d), [at(d.floor_z, *polar(d.key_r, d.key_angle))],
+             "#e6e633", 1.6, dims={"Đường kính": d.key_d, "Dài": d.key_h}),
+        Part("ring", f"Bánh răng ring {d.zr}T", PRINT, gear_parts.ring(d), [at(d.floor_z)], "#3373f2", 2,
              dims={"Số răng": d.zr, "Mô-đun": d.m, "Đường kính ngoài": d.ring_od, "Cao": d.ring_h, "Rãnh chốt": d.key_hole_d}),
-        Part("sun", f"Bánh răng sun {d.zs}T", PRINT, gear_parts.sun(d), [at(d.sun_z0, rot=sun_rot)], "#ef7d22", 3.2, flip=True,
-             dims={"Số răng": d.zs, "Mô-đun": d.m, "Đường kính đỉnh": 2 * d.sun_tip_r, "Lỗ trục": d.sun_bore,
-                   "Cao": d.hub_h + d.w, "Hub": d.hub_d}),
-        Part("grub_screw", "Vít chặn M3x4", BUY, None, [None] * len(d.grub_angles),
-             note="Giữ sun trên trục dẫn" if d.stacked else "Giữ sun trên trục motor"),
-        Part("planet", f"Bánh răng planet {d.zp}T", PRINT, gear_parts.planet(d), on_planets(d.gear_z0), "#37b36b", 4.2,
-             dims={"Số răng": d.zp, "Mô-đun": d.m, "Đường kính đỉnh": 2 * d.planet_tip_r, "Lỗ ổ đỡ": d.planet_bore, "Bề rộng": d.w}),
+        Part("sun", f"Bánh răng sun {d.zs}T", PRINT, gear_parts.sun(d), [at(d.sun_z0, rot=sun_rot)], "#ff8000", 3, flip=True,
+             dims={"Số răng": d.zs, "Mô-đun": d.m, "Lỗ trục": d.sun_bore, "Cao": d.hub_h + d.w, "Hub": d.hub_d}),
+        Part("grub_screw", "Vít chặn M3x10", BUY, None, [None] * len(d.grub_angles), note="Giữ sun trên trục motor"),
+        Part("shaft_key", "Chốt mặt vát (tùy chọn)", PRINT, hardware.shaft_key(d),
+             [at(d.sun_z0, rot=sun_rot), at(d.shaft_z1 - d.shaft_key_l, rot=moving_angle)], "#e666b3", 3.5,
+             note="Chỉ dùng khi trục có mặt vát", dims={"Dài": d.shaft_key_l, "Gân rộng": d.shaft_key_rib_w}),
+        Part("planet", f"Bánh răng planet {d.zp}T", PRINT, gear_parts.planet(d), on_planets(d.gear_z0), "#33bf4d", 4,
+             dims={"Số răng": d.zp, "Mô-đun": d.m, "Lỗ ổ đỡ": d.planet_bore, "Bề rộng": d.w}),
     ]
     if d.planet_bearings:
-        parts.append(Part("bearing_693", "Vòng bi 693 (3x8x4)", BUY, hardware.planet_bearing(d),
-                          on_planets(d.gear_z0) + on_planets(d.gear_z1 - 4), "#9fb4cc", 5.0, note="2 cái mỗi planet"))
-        if d.tube_l > 0:
-            parts.append(Part("planet_tube", "Ống cách 2 vòng bi 693", PRINT, hardware.planet_tube(d), on_planets(d.gear_z0 + 4), "#d987b3", 4.7,
-                              dims={"Đường kính ngoài": 5, "Lỗ": 3 + d.fit, "Dài": d.tube_l}))
+        parts += [
+            Part("bearing_693", "Vòng bi 693 (3x8x4)", BUY, hardware.bearing_693(d),
+                 on_pins(d.gear_z0) + on_pins(d.gear_z1 - d.bearing_693.h), "#8ca6cc", 5, note="2 cái mỗi planet"),
+            Part("planet_tube", "Ống cách giữa 2 vòng bi 693", PRINT, hardware.planet_tube(d),
+                 on_pins(d.gear_z0 + d.bearing_693.h), "#f299bf", 6,
+                 dims={"Đường kính ngoài": d.tube_od, "Lỗ": d.tube_bore, "Dài": d.tube_l}),
+            Part("pin", f"Chốt thép Ø3x{f(d.pin_l)}", BUY, hardware.pin(d), on_pins(d.gear_z0), "#ccccd9", 8, note="Trục của planet"),
+            Part("pin_sleeve", f"Ống lót chốt 3/6x{f(d.sleeve_h)}", PRINT, hardware.pin_sleeve(d), on_pins(d.carrier_z0), "#996633", 8,
+                 dims={"Đường kính ngoài": d.sleeve_od, "Lỗ": d.sleeve_bore, "Dài": d.sleeve_h}),
+        ]
     else:
-        parts.append(Part("bushing_planet", f"Bạc đồng 6x8x{f(d.w)}", BUY, hardware.planet_bushing(d), on_planets(d.gear_z0), "#c98f3c", 5.0))
+        parts += [
+            Part("bushing_planet", f"Bạc đồng 8x6x{f(d.bushing_h)}", BUY, hardware.bushing_planet(d), on_pins(d.gear_z0), "#cc9933", 5),
+            Part("pin", f"Chốt thép Ø6x{f(d.pin_l)}", BUY, hardware.pin(d), on_pins(d.gear_z0), "#ccccd9", 6, note="Trục của planet"),
+        ]
     parts += [
-        Part("pin", f"Chốt thép Ø{d.pin_d}x{d.pin_l}", BUY, hardware.pin(d), on_planets(d.gear_z0), "#d5d8de", 5.8, note="Trục của planet"),
-        Part("carrier", "Carrier và trục ra", PRINT, carrier.carrier(d), [at(d.carrier_z0, rot=moving_angle)], "#d94141", 6.6,
+        Part("carrier", "Carrier và trục ra", PRINT, carrier.carrier(d), [at(d.carrier_z0, rot=moving_angle)], "#e63333", carrier_layer,
              dims={"Đường kính đĩa": d.disc_d, "Trục ra": d.shaft_d, "Cao": d.shaft_z1 - d.carrier_z0, "Lỗ chốt": d.pin_hole_d,
-                   "Bán kính chốt": d.a, "4 lỗ trục ra": d.out_hole_d, "Vòng tròn 4 lỗ": 2 * d.out_pcd_r}),
-        Part("spacer", "Vòng đỡ ổ trục ra", PRINT, housing.spacer(d), [at(d.gear_z1)], "#5ec4cf", 7.8, flip=True,
-             dims={"Đường kính ngoài": d.ring_od, "Lòng trong": d.cavity_d, "Lỗ vành": d.lip_d, "Cao": d.spacer_h}),
-        Part("output_support", s.name, BUY, hardware.output_support(d), [at(d.bearing_z0)], "#c98f3c" if d.cfg.output_support == "bushing" else "#9fb4cc", 9.0,
-             note="Đỡ trục ra"),
-        Part("cap", "Nắp", PRINT, housing.cap(d), [at(d.wall_z)], "#8d63d6", 12, flip=True,
-             dims={"Đường kính thân": d.housing_od, "Cao": d.cap_z1 - d.wall_z, "Ổ vòng bi": d.seat_d, "Lòng chứa ring": d.ring_seat_d,
-                   "Lỗ thoát trục": d.lip_d}),
-        Part("cap_screw", f"Vít M3x{d.cap_screw_l} đầu trụ", BUY, hardware.screw(d.cap_screw_l), [at(0.2, x, y) for x, y in lugs], "#22252b", 13.5,
-             note="Siết nắp, tấm đế và đai ốc"),
+                   "Bán kính chốt": d.a, "4 lỗ trục ra": d.out_hole_d, "Vòng tròn 4 lỗ": 2 * d.out_pcd_r, "Lỗ giữa": d.out_bore_d}),
+        Part("output_screw", f"Vít M3x{d.out_screw_l}", BUY, None, [None] * len(d.out_screw_angles),
+             note="Kẹp trục bị dẫn trong carrier"),
+        Part("cap_washer", "Vòng đệm nắp", PRINT, housing.cap_washer(d), [at(d.gear_z1)], "#73bfe6", washer_layer,
+             dims={"Đường kính ngoài": d.washer_ring_od, "Lòng carrier": d.cavity_d, "Ổ đỡ": d.seat_d,
+                   "Cao": d.bearing_top_z - d.gear_z1}),
     ]
-    if d.stacked:                       # sits on another gearbox instead of a motor
-        parts = [p for p in parts if p.id not in ("motor", "motor_screw")]
-        parts.append(Part("plate_washer", "Vòng đệm tấm đế", PRINT, housing.plate_washer(d), [at(d.washer_z0)], "#f2a930", 1.35,
-                          note="Đặt vào tấm đế", dims={"Đường kính đĩa": d.washer_od, "Lỗ giữa": d.washer_bore_d,
-                                                        "Dày": d.washer_h, "Tai rộng": d.washer_tab_w}))
+    if d.bushing_output:
+        parts += [
+            Part("sleeve_60", "Ống lót nhựa 60/44x12", PRINT, hardware.sleeve_60(d), [at(d.out_z0)], "#59cccc", washer_layer + 1,
+                 dims={"Đường kính ngoài": d.sleeve60_od, "Lỗ": d.sleeve60_bore, "Cao": d.out_h}),
+            Part("output_support", d.support_name, BUY, hardware.bushing_40(d), [at(d.out_z0)], "#cc9933", washer_layer + 2,
+                 note="Đỡ trục ra"),
+        ]
+    else:
+        parts.append(Part("output_support", d.support_name, BUY, hardware.bearing_6908(d), [at(d.out_z0)], "#8ca6cc",
+                          washer_layer + 1, note="Đỡ trục ra"))
+    parts += [
+        Part("cap", "Nắp", PRINT, housing.cap(d), [at(d.wall_z)], "#9959d9", cap_layer, flip=True,
+             dims={"Đường kính thân": d.housing_od, "Cao": d.cap_t, "Lòng chứa ring": d.cap_recess_d, "Lỗ thoát trục": d.bore_d}),
+        Part("cap_screw", f"Vít M3x{d.cap_screw_l} đầu trụ", BUY, hardware.screw(d.cap_screw_l, 5.0, d.cap_head_h),
+             [at(d.cap_z1, x, y) for x, y in lugs], "#0d0d0d", cap_layer + 1, note="Siết nắp, tấm đế và đai ốc"),
+    ]
     return SimpleNamespace(design=d, parts=parts)
 
 

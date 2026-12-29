@@ -4,6 +4,17 @@ Parametric, 3D-printable planetary gearbox for a NEMA17 motor, written in [build
 
 Web app (change options, preview, download): https://linhtrucvo.github.io/Bico_Plantary_Gear_Pro/
 
+## Same gearbox as the original project
+
+The model reproduces [Bico_Plantary_Gear](https://github.com/LinhTrucVo/Bico_Plantary_Gear) (FreeCAD) at commit `34f0e08`: ratio 4.5:1 (16/20/56 teeth), Ø75 body, 37.9 mm from motor face to cap top. `tests/original.json` holds the volume and bounding box of every FreeCAD body, and `pytest` compares the generated parts with it.
+
+The original is the source of truth. To change a dimension, change it there first, then update `design.py` and `tests/original.json`.
+
+Two things are copied from the original on purpose. Check them before you print:
+
+- **Gear pressure angle is 0.349°, not 20°.** `gear_profile.py` passes radians to a FreeCAD function that expects degrees.
+- **The 6908 bearing is modelled as 40x60x12.** A standard 6908 (61908) is 40x62x12 and does not fit the Ø60.15 seat.
+
 ## Folder structure
 
 ```
@@ -23,18 +34,18 @@ Folders starting with `_` are generated. Do not edit them: they are deleted and 
 
 ### `configs/`
 
-Each file is one gearbox version and lists only the options that differ on purpose. All other options use the defaults in `src/gearbox/config.py`.
+Each file is one gearbox version. Options that are not listed use the defaults in `src/gearbox/config.py`.
 
 | File | Bearings |
 |---|---|
-| `default.json` | ball bearings (6908 output, 693 planets) |
-| `oilite.json` | bronze bushings |
+| `default.json` | ball bearings (6908 output, 693 planets, Ø3 pins): the original `plantary_bearing_reducer` |
+| `oilite.json` | bronze bushings (40x44x12 with a printed sleeve, 8x6x10, Ø6 pins): the original `plantary_oilite_reducer` |
 
-To add a version, add a file such as `configs/ratio6.json` containing `{ "ratio": "6:1" }`.
+To add a version, add a file such as `configs/loose.json` containing `{ "fit_hole": 0.2 }`. Below 0.15 the teeth collide, so smaller values are refused.
 
 #### Stacked stages
 
-`{ "stacked": "yes" }` (off by default) makes a stage that sits on top of another gearbox instead of a motor. Its plate has a Ø40 bore for the output shaft of the stage below, plus a plate washer. It has no motor or motor screws. Build the bottom stage without this option.
+Every plate has the Ø40.3 bore, so any stage can sit on another one. A stacked stage also gets `plate_washer`; the stage on the motor does not. `shaft_key` is only needed for a shaft with a flat.
 
 ### `src/gearbox/`
 
@@ -46,7 +57,7 @@ Data flows `config.py` → `design.py` → `model.py` → exports and checks. Re
 | `design.py` | every derived dimension, and the design rules |
 | `model.py` | which parts exist, how many, where they sit |
 | `parts/` | builds the 3D solid of each part |
-| `gears.py` | tooth outlines, gear motion, collision sweep |
+| `gears.py`, `involute.py` | tooth outlines (FreeCAD's involute code), gear motion, collision sweep |
 | `checks.py` | acceptance checks |
 | `export.py`, `meshio.py` | STEP, STL and 3MF files |
 | `bom.py`, `report.py`, `render.py` | bill of materials, PDF and pictures |
