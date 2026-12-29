@@ -1,0 +1,140 @@
+name: Build
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+
+jobs:
+  # ------------------------------------------------------------------ test, build, upload
+  build:
+    name: Test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - name: Install (exact versions from uv.lock)
+        run: uv sync --locked --python 3.13
+      - name: Tests
+        run: uv run --no-sync pytest
+      - name: Build STEP, STL, 3MF, BOM
+        run: uv run --no-sync gearbox build
+
+      - name: Build web app
+        run: uv run --no-sync gearbox web
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Test the web app's CAD engine
+        run: |
+          version=$(sed -n 's/.*pyodide\/v\([0-9.]*\)\/full.*/\1/p' web/worker.js)
+          npm install --no-save --no-package-lock "pyodide@$version"
+          node tests/web_smoke.mjs
+
+      - uses: actions/upload-artifact@v7
+        id: step
+        with: { name: STEP, path: "dist/*/step", if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        id: stl
+        with: { name: STL, path: "dist/*/stl", if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        id: threemf
+        with: { name: 3MF, path: "dist/*/3mf", if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        id: bom
+        with: { name: BOM, path: "dist/*/bom", if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        with: { name: release-files, path: dist/release, if-no-files-found: error, compression-level: 0 }
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: site }
+
+      - name: Summary
+        run: |
+          {
+            echo "## Sản phẩm của commit \`${GITHUB_SHA::7}\`"
+            echo
+            echo "| File | Tải về (cần đăng nhập GitHub) |"
+            echo "|---|---|"
+            echo "| STEP (CAD) | [STEP.zip](${{ steps.step.outputs.artifact-url }}) |"
+            echo "| STL | [STL.zip](${{ steps.stl.outputs.artifact-url }}) |"
+            echo "| 3MF (in 3D) | [3MF.zip](${{ steps.threemf.outputs.artifact-url }}) |"
+            echo "| BOM (PDF, CSV, hình) | [BOM.zip](${{ steps.bom.outputs.artifact-url }}) |"
+            echo
+            cat dist/summary.md
+          } >> "$GITHUB_STEP_SUMMARY"
+          if ! grep -qiF "$PAGES_URL" README.md; then
+            echo "::warning file=README.md::Link trang web trong README chưa đúng với repo này. Sửa thành $PAGES_URL"
+          fi
+
+  # ------------------------------------------------------------------ public downloads, no login needed
+  release:
+    name: Publish downloads
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: release-files, path: files }
+      - name: Replace the "latest-build" release
+        run: |
+          gh release delete latest-build --yes --cleanup-tag 2>/dev/null || true
+          printf 'Build tự động từ commit %s.\n\nChỉnh thông số trên web: %s\n' "$GITHUB_SHA" "$PAGES_URL" > notes.md
+          gh release create latest-build files/* --target "$GITHUB_SHA" --latest \
+            --title "Bản build mới nhất (${GITHUB_SHA::7})" --notes-file notes.md
+      - name: Summary
+        run: |
+          base="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/latest-build"
+          {
+            echo "## Tải về không cần đăng nhập"
+            echo
+            echo "| Cấu hình | Tất cả | STEP | STL | 3MF | BOM |"
+            echo "|---|---|---|---|---|---|"
+            for f in files/gearbox-*-all.zip; do
+              n=$(basename "$f" -all.zip)
+              echo "| ${n#gearbox-} | [ZIP]($base/$n-all.zip) | [STEP]($base/$n-step.zip) | [STL]($base/$n-stl.zip) | [3MF]($base/$n-3mf.zip) | [PDF]($base/$n-BOM.pdf) |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ------------------------------------------------------------------ web app
+  web:
+    name: Publish web app
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deploy
+      - name: Summary
+        if: always()
+        run: |
+          if [ "${{ steps.deploy.outcome }}" = "success" ]; then
+            echo "## [Mở trang web chỉnh thông số](${{ steps.deploy.outputs.page_url }})" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "## Trang web chưa được bật" >> "$GITHUB_STEP_SUMMARY"
+            echo "Vào **Settings > Pages**, mục **Source** chọn **GitHub Actions**, rồi bấm **Re-run failed jobs**." >> "$GITHUB_STEP_SUMMARY"
+          fi

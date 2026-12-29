@@ -1,0 +1,9 @@
+# generated: never commit build products, download them from Releases
+dist/
+site/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+.vscode/

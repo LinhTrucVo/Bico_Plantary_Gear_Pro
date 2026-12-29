@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hộp số hành tinh NEMA17: tự chỉnh và tải file in 3D</title>
+  <meta name="description" content="Chọn tỉ số truyền, loại trục motor, ổ đỡ rồi tải file STL, 3MF, STEP. Không cần cài đặt.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <aside>
+    <header>
+      <h1>Hộp số hành tinh NEMA17</h1>
+      <p>Chỉnh thông số, xem trước, tải file in 3D.</p>
+    </header>
+    <form id="form" onsubmit="return false"></form>
+    <div class="row">
+      <button id="reset" type="button">Về mặc định</button>
+      <button id="save-config" type="button">Lưu config.json</button>
+      <label class="button">Mở config.json<input id="load-config" type="file" accept=".json,application/json"></label>
+      <button id="share" type="button">Chép link chia sẻ</button>
+    </div>
+  </aside>
+
+  <main>
+    <div id="view" role="img" aria-label="Mô hình 3D của hộp số, kéo để xoay"></div>
+    <div id="tools">
+      <label>Xem <select id="part"></select></label>
+      <label>Bung ra <input id="explode" type="range" min="0" max="1" step="0.01" value="0"></label>
+      <label><input id="cut" type="checkbox"> Cắt đôi</label>
+    </div>
+    <div id="state">
+      <span id="status" role="status">Đang tải...</span>
+      <progress id="bar" max="100" value="0" aria-label="Tiến độ tải lõi CAD"></progress>
+    </div>
+  </main>
+
+  <section id="output">
+    <div id="problems" role="alert" hidden>
+      <strong>Thông số này không làm được:</strong>
+      <ul id="problem-list"></ul>
+    </div>
+    <h2>Tải file</h2>
+    <div class="downloads">
+      <button type="button" class="primary" data-kinds="step,stl,3mf,bom" data-name="all" disabled>Tải tất cả</button>
+      <button type="button" data-kinds="3mf" data-name="3mf" disabled>3MF (để in)</button>
+      <button type="button" data-kinds="stl" data-name="stl" disabled>STL</button>
+      <button type="button" data-kinds="step" data-name="step" disabled>STEP (CAD)</button>
+      <button type="button" data-kinds="bom" data-name="bom" disabled>BOM</button>
+    </div>
+    <p class="hint">In mẫu thử <b>coupon_fit</b> trước để chọn đúng “Bù lỗ” cho máy in của bạn.</p>
+    <h2>Tóm tắt</h2>
+    <dl id="summary"></dl>
+    <details>
+      <summary>Danh sách chi tiết</summary>
+      <table>
+        <thead><tr><th>Tên</th><th>SL</th><th>Loại</th><th>Ghi chú</th></tr></thead>
+        <tbody id="bom"></tbody>
+      </table>
+    </details>
+    <details>
+      <summary id="checks-title">Kiểm tra tự động</summary>
+      <ul id="checks"></ul>
+    </details>
+    <p id="links"><a id="release">Bộ file mặc định đã build sẵn, có BOM.pdf</a> · <a id="source"></a></p>
+  </section>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

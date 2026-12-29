@@ -1,0 +1,29 @@
+[project]
+name = "gearbox"
+version = "1.0.0"
+description = "Parametric 3D-printable planetary gearbox for NEMA17, written in build123d"
+readme = "README.md"
+requires-python = ">=3.12,<3.15"
+# build123d is pinned: the web app (web/worker.js) installs exactly the same version in the browser.
+dependencies = [
+    "build123d==0.15.0",
+    "numpy>=2",
+    "matplotlib>=3.9",
+]
+
+[project.scripts]
+gearbox = "gearbox.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gearbox"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
