@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 # Copied from FreeCAD, src/Mod/PartDesign/fcgear/involute.py (only the two gear entry points and what they use).
 # (c) 2014 David Douard <david.douard@gmail.com>, (c) 2023 Jonas Baehr <jonas.baehr@web.de>
-# The original FreeCAD project draws its gears with this code: keep it unchanged so the teeth stay identical.
+# Keep it unchanged, so the teeth do not change.
 
 from math import cos, sin, tan, pi, acos, asin, atan, sqrt, radians
 from math import comb as binom

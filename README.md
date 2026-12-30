@@ -4,22 +4,13 @@ Parametric, 3D-printable planetary gearbox for a NEMA17 motor, written in [build
 
 Web app (change options, preview, download): https://linhtrucvo.github.io/Bico_Plantary_Gear_Pro/
 
-## Same gearbox as the original project
+This project is the successor of [Bico_Plantary_Gear](https://github.com/LinhTrucVo/Bico_Plantary_Gear), starting from commit `34f0e08`.
 
-The model reproduces [Bico_Plantary_Gear](https://github.com/LinhTrucVo/Bico_Plantary_Gear) (FreeCAD) at commit `34f0e08`: ratio 4.5:1 (16/20/56 teeth), Ø75 body, 37.9 mm from motor face to cap top. `tests/original.json` holds the volume and bounding box of every FreeCAD body, and `pytest` compares the generated parts with it.
+Ratio 4.5:1 (16/20/56 teeth), Ø75 body, 37.9 mm from motor face to cap top.
 
-The original is the source of truth. To change a dimension, change it there first, then update `design.py` and `tests/original.json`.
+Check these before you print:
 
-Two parts differ from the original on purpose, to remove overlaps (their expected values are in `CHANGED` in `tests/test_model.py`):
-
-- **Plate washer:** notched at the rim so the motor screw heads pass through.
-- **Motor model:** D shaft, so the optional shaft key does not overlap it.
-
-The interference check skips no pair of parts.
-
-Two things are copied from the original on purpose. Check them before you print:
-
-- **Gear pressure angle is 0.349°, not 20°.** `gear_profile.py` passes radians to a FreeCAD function that expects degrees.
+- **Gear pressure angle is 0.349°, not 20°.**
 - **The 6908 bearing is modelled as 40x60x12.** A standard 6908 (61908) is 40x62x12 and does not fit the Ø60.15 seat.
 
 ## Folder structure
@@ -47,8 +38,8 @@ Each file is one gearbox version. Options that are not listed use the defaults i
 
 | File | Bearings |
 |---|---|
-| `default.json` | ball bearings (6908 output, 693 planets, Ø3 pins): the original `plantary_bearing_reducer` |
-| `oilite.json` | bronze bushings (40x44x12 with a printed sleeve, 8x6x10, Ø6 pins): the original `plantary_oilite_reducer` |
+| `default.json` | ball bearings (6908 output, 693 planets, Ø3 pins) |
+| `oilite.json` | bronze bushings (40x44x12 with a printed sleeve, 8x6x10, Ø6 pins) |
 
 To add a version, add a file such as `configs/loose.json` containing `{ "fit_hole": 0.2 }`. Below 0.15 the teeth collide, so smaller values are refused.
 

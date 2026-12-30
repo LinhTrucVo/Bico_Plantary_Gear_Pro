@@ -1,12 +1,11 @@
 """Every dimension of the gearbox.  Pure maths, no CAD.
 
-The numbers are the ones of the original FreeCAD project (github.com/LinhTrucVo/Bico_Plantary_Gear,
-common/common_calib.py, oilite_calib.py, bearing_calib.py).  Change them there first, then here.
+All the part data is here: change a dimension in this file only.
 
 z = 0 is the motor face, +z points to the output.  Names ending in _d are diameters, _r radii, _z heights.
 A dimension is computed here ONCE; parts/, checks.py and bom.py only read it.
-`fit` is the hole compensation (HOLE_COMP), `contour` the contour compensation (CONTOUR_COMP).  Bought parts that the
-original marks as not printable (motor, nut, ball bearings, screws) get neither.
+`fit` is the hole compensation (HOLE_COMP), `contour` the contour compensation (CONTOUR_COMP).  Bought parts that are
+not printable (motor, nut, ball bearings, screws) get neither.
 """
 from __future__ import annotations
 
@@ -52,8 +51,8 @@ class Design:
         self.ratio = 1 + zr / zs
         self.a = m * (zs + zp) / 2                       # centre distance = radius of the planet pins
         self.pin_angles = (90, 210, 330)
-        self.tooth_thin = self.fit / 4                   # CLEARANCE_TOOTH_WIDTH: per flank, backlash per mesh = fit
-        self.tooth_tip_cut = self.fit / 4                # CLEARANCE_TOOTH_HEIGHT
+        self.tooth_thin = self.fit / 4                   # tooth thinning per flank, backlash per mesh = fit
+        self.tooth_tip_cut = self.fit / 4                # tooth tip shortening
 
     # ------------------------------------------------------------------ axial stack-up
     def _stack(self):

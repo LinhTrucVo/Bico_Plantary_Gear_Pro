@@ -1,6 +1,4 @@
 """The complete gearbox: which parts exist, how many, where they sit.  BOM, exports, checks and the web view all read this.
-
-Positions and exploded-view layers follow common/assembly_lib.py of the original FreeCAD project.
 """
 from __future__ import annotations
 

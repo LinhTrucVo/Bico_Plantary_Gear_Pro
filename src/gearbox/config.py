@@ -42,7 +42,7 @@ OPTIONS = (
            choices=(("6908", "Vòng bi 6908 (40x60x12)"), ("bushing", "Bạc đồng 40x44x12 và ống lót nhựa"))),
     Option("planet_support", BASIC, "Ổ đỡ planet", "bearing", "Chi tiết nằm trong 3 bánh răng planet.",
            choices=(("bearing", "6 vòng bi 693 (3x8x4), chốt Ø3"), ("bushing", "3 bạc đồng 8x6x10, chốt Ø6"))),
-    # ---- printer calibration (HOLE_COMP / CONTOUR_COMP of the original)
+    # ---- printer calibration
     Option("fit_hole", FIT, "Bù lỗ", 0.15, "Cộng vào đường kính lỗ; cũng quyết định độ rơ răng. Lắp chặt quá: tăng. Dưới 0.15 thì răng đâm nhau.", min=0.15, max=0.3, step=0.05),
     Option("contour_comp", FIT, "Bù biên ngoài", 0.0, "Cộng vào đường kính ngoài của chi tiết in. Lắp chặt quá: đặt số âm.", min=-0.2, max=0.1, step=0.05),
     Option("ring_key_angle", RING, "Góc chốt chống xoay ring", 90.0, "Tính từ trục X, ngược chiều kim đồng hồ.", min=0, max=359, step=1, unit="độ"),

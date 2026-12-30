@@ -1,7 +1,6 @@
 """Involute gear outlines and planetary kinematics.  parts/gears.py extrudes the same outlines the collision sweep checks.
 
-The outlines reproduce common/gear_profile.py of the original FreeCAD project: the FreeCAD involute profile, with every
-tooth tip shortened by `tip_cut` and every flank offset by `thin`.
+The outlines are the FreeCAD involute profile, with every tooth tip shortened by `tip_cut` and every flank offset by `thin`.
 """
 from __future__ import annotations
 
@@ -12,8 +11,8 @@ from build123d import Edge, Vector, Wire
 
 from . import involute
 
-# Degrees.  The original passes math.radians(20) to a FreeCAD function that expects degrees, so the gears it prints
-# have a 0.349 deg pressure angle, not 20.  Kept on purpose: this project reproduces the original exactly.
+# Passed to involute.py as degrees, but math.radians(20) is 0.349: the gears have a 0.349 deg pressure angle, not 20.
+# Changing it changes every tooth.
 PRESSURE_ANGLE_DEG = math.radians(20)
 
 

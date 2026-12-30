@@ -1,4 +1,4 @@
-"""Static parts: motor plate, plate washer, ring key, cap washer, cap.  Each one mirrors parts_bodies.py of the original."""
+"""Static parts: motor plate, plate washer, ring key, cap washer, cap."""
 from __future__ import annotations
 
 import math

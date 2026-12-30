@@ -22,7 +22,7 @@ Commands are described in the README.
 
 ## Rules
 
-- The geometry must match the original FreeCAD project (see README). Do not "fix" a dimension here unless the user asks.
+- Do not change a dimension unless the user asks. No test compares part shapes with reference values.
 - Keep `build` free of checks by default. Testing is a separate command. CI uses `build --check`; keep that.
 - Never edit or commit the generated `_` folders.
 - Add an option only in `OPTIONS`, then use it in `design.py` or `parts/`. The web form is generated: do not hardcode options in `web/app.js`.
