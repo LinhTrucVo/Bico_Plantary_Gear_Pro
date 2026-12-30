@@ -11,7 +11,6 @@ Ratio 4.5:1 (16/20/56 teeth), Ø75 body, 37.9 mm from motor face to cap top.
 Check these before you print:
 
 - **Gear pressure angle is 0.349°, not 20°.**
-- **The 6908 bearing is modelled as 40x60x12.** A standard 6908 (61908) is 40x62x12 and does not fit the Ø60.15 seat.
 
 ## Folder structure
 
