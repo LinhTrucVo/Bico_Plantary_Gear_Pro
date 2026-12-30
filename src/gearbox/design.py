@@ -157,15 +157,15 @@ class Design:
     # ------------------------------------------------------------------ between the cap washer and the output shaft
     def _output_support(self):
         fit, contour = self.fit, self.contour
+        seat = 62                                        # OD of the 6908; the printed sleeve takes the same place
+        self.seat_d = seat + fit
         if self.bushing_output:
             self.bush40_od, self.bush40_bore = 44 + contour, 40 + 3 * fit + 0.1
-            self.sleeve60_od, self.sleeve60_bore = 60 + contour, 44 + fit
+            self.sleeve62_od, self.sleeve62_bore = seat + contour, 44 + fit
             self.support_name = "Bạc đồng 40x44x12"
-            self.seat_d = 60 + fit
         else:
-            self.bearing_od, self.bearing_bore = 62, 40
+            self.bearing_od, self.bearing_bore = seat, 40
             self.support_name = "Vòng bi 6908 (40x62x12)"
-            self.seat_d = self.bearing_od + fit
 
     # ------------------------------------------------------------------ optional D-flat key for motor / driven shaft
     def _loose_parts(self):

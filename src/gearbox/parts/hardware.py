@@ -65,10 +65,10 @@ def bushing_40(d):
     return single(tube(d.bush40_od, d.bush40_bore, d.out_h) + _key_rib(d, d.bush40_od))
 
 
-def sleeve_60(d):
+def sleeve_62(d):
     """Printed sleeve between the cap washer and the bronze bushing, with its own key groove inside."""
-    body = tube(d.sleeve60_od, d.sleeve60_bore, d.out_h) + _key_rib(d, d.sleeve60_od)
-    r, k = d.sleeve60_bore / 2, d.stack_key
+    body = tube(d.sleeve62_od, d.sleeve62_bore, d.out_h) + _key_rib(d, d.sleeve62_od)
+    r, k = d.sleeve62_bore / 2, d.stack_key
     return single(body - radial_box(r - 0.5, r + k + d.fit, k + d.fit, d.stack_key_angle, d.out_h))
 
 

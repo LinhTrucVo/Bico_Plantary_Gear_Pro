@@ -114,8 +114,8 @@ def build_model(cfg=None, moving_angle=0.0):
     ]
     if d.bushing_output:
         parts += [
-            Part("sleeve_60", "Ống lót nhựa 60/44x12", PRINT, hardware.sleeve_60(d), [at(d.out_z0)], "#59cccc", washer_layer + 1,
-                 dims={"Đường kính ngoài": d.sleeve60_od, "Lỗ": d.sleeve60_bore, "Cao": d.out_h}),
+            Part("sleeve_62", "Ống lót nhựa 62/44x12", PRINT, hardware.sleeve_62(d), [at(d.out_z0)], "#59cccc", washer_layer + 1,
+                 dims={"Đường kính ngoài": d.sleeve62_od, "Lỗ": d.sleeve62_bore, "Cao": d.out_h}),
             Part("output_support", d.support_name, BUY, hardware.bushing_40(d), [at(d.out_z0)], "#cc9933", washer_layer + 2,
                  note="Đỡ trục ra"),
         ]
