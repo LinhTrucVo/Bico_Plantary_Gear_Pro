@@ -127,7 +127,7 @@ def main(argv=None):
     p.set_defaults(fn=cmd_web)
     p = sub.add_parser("serve", help="web app on this computer")
     p.add_argument("--out", default="_site")
-    p.add_argument("--port", type=int, default=8000)
+    p.add_argument("--port", type=int, default=6969)
     p.set_defaults(fn=cmd_serve)
     args = ap.parse_args(argv)
     from .config import ConfigError
