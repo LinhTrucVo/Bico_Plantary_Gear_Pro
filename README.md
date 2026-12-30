@@ -138,7 +138,10 @@ Python keeps running between runs, so cell 2 takes about 2 s; running the whole 
 
 The ring gear is slow to build, so the preview caches it in `_cache/` (safe to delete). Other commands do not use the cache.
 
-Edit `CONFIG` in cell 2 to choose which gearbox is shown. If only the OCP logo appears, the model went to another viewer: close the other viewers and run again.
+- Changing any value the ring currently uses rebuilds the cache automatically.
+- If you make the ring depend on a **new** value, add it to `values` in `cached_ring` (`preview.py`), otherwise later changes to it are not noticed. The same applies to a new source file, which goes in the module list of `code`.
+
+Edit `CONFIG` in cell 2 to choose which gearbox is shown, and set `EXPLODE` to `True` for an exploded view or `False` for the assembled one. If only the OCP logo appears, the model went to another viewer: close the other viewers and run again.
 
 ## Publishing
 

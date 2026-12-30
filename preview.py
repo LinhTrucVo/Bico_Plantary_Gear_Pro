@@ -14,7 +14,7 @@ from ocp_vscode import show
 
 from gearbox import gears, involute
 from gearbox.config import load_config
-from gearbox.model import build_model
+from gearbox.model import build_model, exploded_offset
 from gearbox.parts import common
 from gearbox.parts import gears as gear_parts
 
@@ -54,7 +54,9 @@ def cached_ring(make_ring):
 
 
 # %% 2. preview: run after each change (save the file first)
+# CONFIG = Path(__file__).parent / "configs" / "default.json"
 CONFIG = Path(__file__).parent / "configs" / "oilite.json"
+EXPLODE = True      # True: pull the parts apart along the axis, in assembly order.  False: assembled
 
 if not hasattr(gear_parts.ring, "is_cached"):       # again after every reload: reloading restores the plain ring()
     gear_parts.ring = cached_ring(gear_parts.ring)
@@ -65,7 +67,10 @@ for part in model.parts:
     if part.shape is None:
         continue
     for i, loc in enumerate(part.places, 1):
-        shapes.append(loc * part.shape)
+        shape = loc * part.shape
+        if EXPLODE:
+            shape = build123d.Pos(0, 0, exploded_offset(model, part)) * shape
+        shapes.append(shape)
         names.append(f"{part.id}_{i}")
         colors.append(part.color)
 
