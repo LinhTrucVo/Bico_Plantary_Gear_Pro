@@ -15,6 +15,15 @@ from gearbox.model import BUY, PRINT, build_model, printed
 # volume and bounding box of every body in the FCStd files of github.com/LinhTrucVo/Bico_Plantary_Gear
 ORIGINAL = json.loads(Path(__file__).with_name("original.json").read_text(encoding="utf-8"))["parts"]
 
+
+# Deliberate fixes of clashes that the original has, so these bodies no longer match it:
+# the motor has a D shaft (room for the shaft key), the plate washer is notched for the motor screw heads.
+CHANGED = {
+    "nema17_motor": {"volume": 70446.6009, "box": [-21.15, -21.15, -40.0, 21.15, 21.15, 15.0]},
+    "plate_washer": {"volume": 5954.463, "box": [-21.2, -21.2, 0.0, 21.2, 21.2, 5.2]},
+}
+EXPECTED = ORIGINAL | CHANGED
+
 CONFIGS = {
     "default": {},
     "oilite": {"output_support": "bushing", "planet_support": "bushing"},
@@ -56,8 +65,8 @@ def test_parts_are_identical_to_the_original(models, variant):
     for pid, name in ids.items():
         box = shapes[pid].bounding_box()
         got = [box.min.X, box.min.Y, box.min.Z, box.max.X, box.max.Y, box.max.Z]
-        assert volume(shapes[pid]) == pytest.approx(ORIGINAL[name]["volume"], abs=0.01), pid
-        assert got == pytest.approx(ORIGINAL[name]["box"], abs=0.002), pid
+        assert volume(shapes[pid]) == pytest.approx(EXPECTED[name]["volume"], abs=0.01), pid
+        assert got == pytest.approx(EXPECTED[name]["box"], abs=0.002), pid
 
 
 @pytest.mark.parametrize("name", CONFIGS)

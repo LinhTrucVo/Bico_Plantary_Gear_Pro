@@ -41,9 +41,8 @@ def check_solids(parts):
     return out
 
 
-# Parts of the assembly that are never installed together: the D-flat key replaces the flat of a D shaft (the motor model
-# is round), and the plate washer is for stacked stages, where there is no motor screw under it.
-ALTERNATIVES = {frozenset(("motor", "shaft_key")), frozenset(("motor_screw", "plate_washer"))}
+# Pairs of part ids excluded from the interference check.  Keep it empty: fix the geometry instead.
+ALTERNATIVES: set[frozenset[str]] = set()
 
 
 def interference(model):

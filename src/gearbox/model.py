@@ -63,8 +63,8 @@ def build_model(cfg=None, moving_angle=0.0):
     cap_layer = washer_layer + (3 if d.bushing_output else 2)
 
     parts = [
-        Part("motor", "Motor NEMA17 42x40", BUY, hardware.motor(d), [at(0)], "#4d4d54", 0,
-             note=f"Trục tròn Ø{NEMA17.shaft_d}"),
+        Part("motor", "Motor NEMA17 42x40", BUY, hardware.motor(d, sun_rot), [at(0)], "#4d4d54", 0,
+             note=f"Trục Ø{NEMA17.shaft_d} mặt vát"),
         Part("plate", "Tấm đế motor", PRINT, housing.plate(d), [at(0)], "#ffd91a", 1,
              dims={"Đường kính thân": d.housing_od, "Cao": d.wall_z, "Độ dày sàn": d.floor_z, "Lỗ đặt ring": d.ring_seat_d,
                    "Lỗ giữa": d.bore_d, "Lưới lỗ NEMA17": NEMA17.pitch, "Vòng tròn vít nắp": 2 * d.lug_r}),

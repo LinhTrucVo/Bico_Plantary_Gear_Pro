@@ -7,8 +7,8 @@ from ..design import M3, NEMA17
 from .common import arc, cyl, extrude_edges, hexagon, line, radial_box, single, tube
 
 
-def motor(d):
-    """z = 0 is the mounting face."""
+def motor(d, shaft_rot=0.0):
+    """z = 0 is the mounting face.  D shaft, its flat turned with the sun (shaft_rot, degrees)."""
     n = NEMA17
     h, c = n.size / 2, n.chamfer
     pts = [(-h + c, -h), (h - c, -h), (h, -h + c), (h, h - c), (h - c, h), (-h + c, h), (-h, h - c), (-h, -h + c)]
@@ -17,6 +17,8 @@ def motor(d):
     p = n.pitch / 2
     for x, y in ((p, p), (-p, p), (-p, -p), (p, -p)):
         body -= cyl(n.hole_d, n.hole_depth, -n.hole_depth, x, y)
+    body -= radial_box(d.motor_flat_x, n.shaft_d, n.shaft_d + 1, d.bore_key_angle + shaft_rot, n.shaft_l - n.pilot_h,
+                       n.pilot_h)
     return single(body)
 
 

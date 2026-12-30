@@ -53,10 +53,13 @@ def plate(d):
 
 
 def plate_washer(d):
-    """Stacked stage only: narrows the plate bore under the planets, four ears rest in the plate notches."""
+    """Narrows the plate bore under the planets, four ears rest in the plate notches, the rim clears the motor screws."""
     body = tube(d.washer_od, d.washer_bore_d, d.washer_h)
     for deg in d.washer_angles:
         body += radial_box(d.washer_od / 2 - 1, d.washer_tab_r, d.washer_tab_w, deg, d.washer_h)
+    p = NEMA17.pitch / 2
+    for x, y in ((p, p), (-p, p), (-p, -p), (p, -p)):
+        body -= cyl(d.washer_screw_d, d.washer_h, 0, x, y)
     return single(body)
 
 

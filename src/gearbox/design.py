@@ -98,6 +98,7 @@ class Design:
         self.washer_tab_r, self.washer_tab_w = 21.2 + contour / 2, 10.0 + contour
         self.washer_seat_r, self.washer_seat_w = 21.2 + fit, 10.0 + 2 * fit
         self.washer_angles = LUG_ANGLES
+        self.washer_screw_d = self.motor_csk_d           # notches in the rim: the motor screw heads pass through
 
     # ------------------------------------------------------------------ cap and cap washer
     def _cap(self):
@@ -174,6 +175,7 @@ class Design:
         self.shaft_key_rib_w = self.bore_key + contour
         self.shaft_key_tip_r = NEMA17.shaft_d / 2 + self.bore_key
         self.shaft_key_l = 8
+        self.motor_flat_x = 4.5 - NEMA17.shaft_d / 2     # flat of the D shaft (bought: no compensation)
 
     # ------------------------------------------------------------------ rules
     def limits(self):

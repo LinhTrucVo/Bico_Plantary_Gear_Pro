@@ -10,6 +10,13 @@ The model reproduces [Bico_Plantary_Gear](https://github.com/LinhTrucVo/Bico_Pla
 
 The original is the source of truth. To change a dimension, change it there first, then update `design.py` and `tests/original.json`.
 
+Two parts differ from the original on purpose, to remove overlaps (their expected values are in `CHANGED` in `tests/test_model.py`):
+
+- **Plate washer:** notched at the rim so the motor screw heads pass through.
+- **Motor model:** D shaft, so the optional shaft key does not overlap it.
+
+The interference check skips no pair of parts.
+
 Two things are copied from the original on purpose. Check them before you print:
 
 - **Gear pressure angle is 0.349°, not 20°.** `gear_profile.py` passes radians to a FreeCAD function that expects degrees.
