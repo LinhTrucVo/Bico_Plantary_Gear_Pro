@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import math
 
-from build123d import Align, Box, Cylinder, Pos, RegularPolygon, Rot, Solid, Vector, extrude
+from build123d import Align, Box, Cylinder, Edge, Face, Pos, RegularPolygon, Rot, Solid, Vector, Wire, extrude
 
 BOTTOM = (Align.CENTER, Align.CENTER, Align.MIN)
 
@@ -26,10 +26,27 @@ def hexagon(af, h, z=0.0, x=0.0, y=0.0, rot=0.0):
     return Pos(x, y, z) * Rot(0, 0, rot) * extrude(RegularPolygon(af / math.sqrt(3), 6), h)
 
 
-def radial_groove(hole_d, size, deg, h, z, x=0.0, y=0.0):
-    """Square groove `size` wide and deep in the wall of a hole."""
-    length = hole_d / 2 + size
-    return Pos(x, y, z) * Rot(0, 0, deg) * Pos(length / 2, 0, 0) * Box(length, size, h, align=BOTTOM)
+def radial_box(r0, r1, width, deg, h, z=0.0, x=0.0, y=0.0):
+    """Block spanning radius r0..r1, `width` wide, centred on the ray at angle `deg` from (x, y)."""
+    return Pos(x, y, z) * Rot(0, 0, deg) * Pos((r0 + r1) / 2, 0, 0) * Box(r1 - r0, width, h, align=BOTTOM)
+
+
+def prism(wire, h, z=0.0):
+    return Pos(0, 0, z) * Solid.extrude(Face(wire), Vector(0, 0, h))
+
+
+def extrude_edges(edges, h, z=0.0):
+    return prism(Wire(edges), h, z)
+
+
+def arc(cx, cy, r, a0, a1):
+    """Counter-clockwise arc from angle a0 to a1 (radians)."""
+    at = lambda a: Vector(cx + r * math.cos(a), cy + r * math.sin(a), 0)
+    return Edge.make_three_point_arc(at(a0), at((a0 + a1) / 2), at(a1))
+
+
+def line(p, q):
+    return Edge.make_line(Vector(p[0], p[1], 0), Vector(q[0], q[1], 0))
 
 
 def single(shape):
@@ -40,4 +57,4 @@ def single(shape):
     return solids[0]
 
 
-__all__ = ["BOTTOM", "Solid", "Vector", "cyl", "hexagon", "polar", "radial_groove", "single", "tube"]
+__all__ = ["BOTTOM", "arc", "cyl", "extrude_edges", "hexagon", "line", "polar", "prism", "radial_box", "single", "tube"]

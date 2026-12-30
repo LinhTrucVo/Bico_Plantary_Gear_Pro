@@ -19,9 +19,10 @@ bom/                danh sách chi tiết in và mua
 config.json         thông số đã dùng; nạp lại được trên trang web
 
 THỨ TỰ NÊN LÀM
-1. In coupon_fit trước. Mỗi hàng có 1 đến 5 khía ở mép trái, ứng với bù lỗ 0 / 0.1 / 0.15 / 0.2 / 0.3 mm.
+1. In coupon_fit trước. Mỗi hàng có 1 đến 4 khía ở mép trái, ứng với bù lỗ 0.15 / 0.2 / 0.25 / 0.3 mm.
    Các cột là lỗ 3, 5, 6, 8 mm. Chọn hàng vừa tay, nhập số đó vào "Bù lỗ" rồi tạo lại file.
 2. In các chi tiết còn lại. Gợi ý: PETG hoặc PLA+, lớp 0.2 mm, 4 vòng tường, độ đặc từ 40%, không cần support.
+   plate_washer chỉ cần cho tầng xếp chồng. shaft_key chỉ cần khi trục có mặt vát.
 3. Bôi mỡ lên răng trước khi lắp.
 """
 

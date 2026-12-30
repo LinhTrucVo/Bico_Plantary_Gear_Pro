@@ -25,8 +25,8 @@ const desktop = JSON.parse(read("default.json"));
 assert.deepEqual(here.summary, desktop.summary, "browser and desktop must compute the same gearbox");
 assert.deepEqual(here.bom, desktop.bom);
 assert.ok(here.checks.every((c) => c.ok), JSON.stringify(here.checks.filter((c) => !c.ok)));
-assert.ok(preview({ ratio: "6:1", output_support: "bushing" }).checks.every((c) => c.ok));
-assert.ok(preview({ output_hole_d: 8, output_hole_pcd: 28 }).problems.length > 0, "impossible values must be refused");
+assert.ok(preview({ planet_support: "bushing", output_support: "bushing" }).checks.every((c) => c.ok));
+assert.ok(preview({ ring_key_angle: 45 }).problems.length > 0, "impossible values must be refused");
 
 const zip = py.runPython('api.download("{}", \'["step", "stl", "3mf", "bom"]\')').toJs();
 const text = Buffer.from(zip).toString("latin1");

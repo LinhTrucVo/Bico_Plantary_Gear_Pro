@@ -1,91 +1,115 @@
-"""Involute gear outlines and planetary kinematics.  Pure maths (numpy); parts/gears.py turns outlines into solids.
+"""Involute gear outlines and planetary kinematics.  parts/gears.py extrudes the same outlines the collision sweep checks.
 
-One outline function serves both the CAD model and the collision sweep, so what is checked is what is printed.
+The outlines reproduce common/gear_profile.py of the original FreeCAD project: the FreeCAD involute profile, with every
+tooth tip shortened by `tip_cut` and every flank offset by `thin`.
 """
 from __future__ import annotations
 
 import math
 
 import numpy as np
+from build123d import Edge, Vector, Wire
 
-from .design import PRESSURE_ANGLE
+from . import involute
 
-
-def _inv(x):
-    return math.tan(x) - x
-
-
-def tooth_half_angle(z, m, width, r):
-    """Half of the tooth angle at radius r, for a tooth `width` mm thick on the pitch circle."""
-    rp = z * m / 2
-    rb = rp * math.cos(PRESSURE_ANGLE)
-    at = math.acos(min(1.0, rb / r)) if r > rb else 0.0
-    return width / (2 * rp) + _inv(PRESSURE_ANGLE) - _inv(at)
+# Degrees.  The original passes math.radians(20) to a FreeCAD function that expects degrees, so the gears it prints
+# have a 0.349 deg pressure angle, not 20.  Kept on purpose: this project reproduces the original exactly.
+PRESSURE_ANGLE_DEG = math.radians(20)
 
 
-def outline(z, m, tip_r, root_r, width, phase=0.0, n=9):
-    """Closed counter-clockwise outline as segments ("spline" | "arc" | "line", points).  A tooth is centred on `phase` (rad)."""
-    rb = z * m / 2 * math.cos(PRESSURE_ANGLE)
-    start = max(rb * 1.0005, root_r)
-    # points are denser near the base circle, where the involute bends most
-    radii = [start + (tip_r - start) * (k / (n - 1)) ** 1.5 for k in range(n)]
-    half = [tooth_half_angle(z, m, width, r) for r in radii]
-    at = lambda r, t: (r * math.cos(t), r * math.sin(t))
-    pitch = 2 * math.pi / z
-    segments = []
-    for k in range(z):
-        c = phase + k * pitch
-        if start > root_r + 1e-6:
-            segments.append(("line", [at(root_r, c - half[0]), at(start, c - half[0])]))
-        segments.append(("spline", [at(r, c - h) for r, h in zip(radii, half)]))
-        segments.append(("arc", [at(tip_r, c - half[-1]), at(tip_r, c), at(tip_r, c + half[-1])]))
-        segments.append(("spline", [at(r, c + h) for r, h in zip(reversed(radii), reversed(half))]))
-        if start > root_r + 1e-6:
-            segments.append(("line", [at(start, c + half[0]), at(root_r, c + half[0])]))
-        a0, a1 = c + half[0], c + pitch - half[0]
-        segments.append(("arc", [at(root_r, a0), at(root_r, (a0 + a1) / 2), at(root_r, a1)]))
-    return segments
+class _Builder:
+    """The subset of FreeCAD's FCWireBuilder that involute.py needs, producing build123d edges."""
+
+    def __init__(self):
+        self.pos, self.theta, self.edges = None, 0.0, []
+
+    def _to(self, p):
+        x, y = involute.rotate(p, self.theta)
+        return Vector(x, y, 0)
+
+    def move(self, p):
+        self.pos = Vector(p[0], p[1], 0)
+
+    def line(self, p):
+        end = self._to(p)
+        self.edges.append(Edge.make_line(self.pos, end))
+        self.pos = end
+
+    def arc(self, p, r, sweep):
+        end = self._to(p)
+        mid = _arc_midpoints((end.X, end.Y), (self.pos.X, self.pos.Y), r)[sweep]
+        self.edges.append(Edge.make_three_point_arc(self.pos, Vector(*mid, 0), end))
+        self.pos = end
+
+    def curve(self, *points):
+        poles = [self.pos] + [self._to(p) for p in points]
+        self.edges.append(Edge.make_bezier(*poles))
+        self.pos = poles[-1]
+
+    def close(self):
+        pass
 
 
-def tooth_width(d):
-    """Pitch-circle tooth thickness of the sun and the planets: each gives up half of the backlash."""
-    return math.pi * d.m / 2 - d.backlash / 2
+def _arc_midpoints(p1, p2, r):
+    """The two candidate mid points of an arc of radius r through p1 and p2 (same maths as FreeCAD's midpoints)."""
+    vx, vy = p2[0] - p1[0], p2[1] - p1[1]
+    b = math.hypot(vx, vy)
+    v = (vx / b, vy / b)
+    angle = math.acos(b ** 2 / (2 * b * r))
+    out = []
+    for sign in (1, -1):
+        wx, wy = involute.rotate(v, sign * angle)
+        c = (p1[0] + r * wx, p1[1] + r * wy)
+        mx, my = (p1[0] + p2[0]) / 2 - c[0], (p1[1] + p2[1]) / 2 - c[1]
+        d = math.hypot(mx, my)
+        out.append((c[0] + r * mx / d, c[1] + r * my / d))
+    return out
 
 
-def sun_outline(d, **kw):
-    # phase: with the planets at 0/120/240 deg the sun already meshes at rotation 0
-    phase = math.pi / d.zs if d.zp % 2 == 0 else 0.0
-    return outline(d.zs, d.m, d.sun_tip_r, d.sun_root_r, tooth_width(d), phase, **kw)
+def gear_wire(module, teeth, internal, thin, tip_cut):
+    """Closed outline in the XY plane.  internal=True gives the cavity of a ring gear."""
+    builder = _Builder()
+    make = involute.CreateInternalGear if internal else involute.CreateExternalGear
+    make(builder, module, teeth, PRESSURE_ANGLE_DEG, addCoeff=(0.6 if internal else 1.0) - tip_cut / module)
+    wire = Wire(builder.edges)
+    return wire.offset_2d(thin if internal else -thin) if thin else wire
 
 
-def planet_outline(d, **kw):
-    return outline(d.zp, d.m, d.planet_tip_r, d.planet_root_r, tooth_width(d), **kw)
+def sun_wire(d):
+    return gear_wire(d.m, d.zs, False, d.tooth_thin, d.tooth_tip_cut)
 
 
-def ring_outline(d, **kw):
-    """The CAVITY of the ring gear: an external outline whose teeth are the tooth spaces of the ring."""
-    return outline(d.zr, d.m, d.ring_root_r, d.ring_tip_r, math.pi * d.m / 2 + d.backlash / 2, **kw)
+def planet_wire(d):
+    return gear_wire(d.m, d.zp, False, d.tooth_thin, d.tooth_tip_cut)
+
+
+def ring_wire(d):
+    return gear_wire(d.m, d.zr, True, d.tooth_thin, d.tooth_tip_cut)
 
 
 def pose(d, carrier_deg=0.0):
     """Ring fixed.  Returns (sun rotation, [(planet position angle, planet rotation), ...]) in degrees."""
-    planets = [(carrier_deg + 360 * i / d.n,) for i in range(d.n)]
-    return carrier_deg * (1 + d.zr / d.zs), [(p, p * (1 - d.zr / d.zp)) for (p,) in planets]
+    positions = [carrier_deg + a for a in d.pin_angles]
+    # half a planet tooth: with the sun and the ring at 0 deg this is where all three planets mesh
+    spin = 180 / d.zp + carrier_deg * (1 - d.zr / d.zp)
+    return carrier_deg * d.ratio, [(p, spin) for p in positions]
 
 
 # ---------------------------------------------------------------------- collision sweep
-def polygon(segments):
-    """Outline -> dense polygon (N x 2)."""
-    pts = []
-    for kind, p in segments:
-        if kind == "arc":
-            r = math.hypot(*p[0])
-            a0, a1 = math.atan2(p[0][1], p[0][0]), math.atan2(p[2][1], p[2][0])
-            span = (a1 - a0) % (2 * math.pi)
-            pts += [(r * math.cos(a0 + span * k / 4), r * math.sin(a0 + span * k / 4)) for k in range(4)]
-        else:
-            pts += p[:-1]
-    return np.array(pts)
+def polygon(wire, n=8):
+    """Outline -> dense polygon (N x 2), edges chained end to start."""
+    chains = []
+    for e in wire.order_edges():
+        count = 2 if e.geom_type.name == "LINE" else n
+        chains.append([(q.X, q.Y) for q in (e.position_at(t) for t in np.linspace(0, 1, count))])
+    pts = chains[0]
+    if min(math.dist(pts[0], chains[1][0]), math.dist(pts[0], chains[1][-1])) < 1e-6:
+        pts = pts[::-1]
+    for c in chains[1:]:
+        if math.dist(pts[-1], c[-1]) < math.dist(pts[-1], c[0]):
+            c = c[::-1]
+        pts = pts + c[1:]
+    return np.array(pts[:-1])
 
 
 def moved(poly, rot_deg, x=0.0, y=0.0):
@@ -109,7 +133,8 @@ def collisions(d, steps=12, planet_error_deg=0.0):
 
     planet_error_deg deliberately mis-phases the planets; the tests use it to prove that this check can fail.
     """
-    sun, planet, ring = (polygon(f(d, n=16)) for f in (sun_outline, planet_outline, ring_outline))
+    sun, planet, ring = (polygon(f(d)) for f in (sun_wire, planet_wire, ring_wire))
+    sun_tip, planet_tip, ring_tip = (f(np.hypot(*p.T)) for f, p in ((np.max, sun), (np.max, planet), (np.min, ring)))
     step = 360 / d.zs / d.ratio / steps
     hits = 0
     for k in range(steps):
@@ -119,7 +144,7 @@ def collisions(d, steps=12, planet_error_deg=0.0):
             centre = np.array([d.a * math.cos(math.radians(ang)), d.a * math.sin(math.radians(ang))])
             p = moved(planet, rot + planet_error_deg, *centre)
             r = np.hypot(p[:, 0], p[:, 1])                                 # only points near the mesh can collide
-            near = lambda q: q[np.hypot(*(q - centre).T) < d.planet_tip_r + 0.1]
-            hits += int(inside(p[r < d.sun_tip_r + 0.1], s).sum() + inside(near(s), p).sum())               # sun <-> planet
-            hits += int((~inside(p[r > d.ring_tip_r - 0.1], ring)).sum() + inside(near(ring), p).sum())     # planet stays in the ring cavity
+            near = lambda q: q[np.hypot(*(q - centre).T) < planet_tip + 0.1]
+            hits += int(inside(p[r < sun_tip + 0.1], s).sum() + inside(near(s), p).sum())                     # sun <-> planet
+            hits += int((~inside(p[r > ring_tip - 0.1], ring)).sum() + inside(near(ring), p).sum())         # planet stays in the ring cavity
     return hits

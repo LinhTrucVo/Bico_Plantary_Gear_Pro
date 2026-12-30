@@ -4,8 +4,10 @@ All drawings are cut from the 3D model, so they cannot disagree with it.
 """
 from __future__ import annotations
 
+import math
+
 import numpy as np
-from build123d import Box, Plane, Pos
+from build123d import Box, Plane, Pos, Rot
 from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.figure import Figure
 from matplotlib.patches import PathPatch
@@ -65,7 +67,7 @@ def _bom_page(model):
     for x, t in zip(cols, ("Tên", "SL", "Loại", "Nặng (g/cái)", "Ghi chú")):
         fig.text(x, y, t, fontsize=9.5, weight="bold")
     for r in bom.rows(model):
-        y -= 0.031
+        y -= 0.029
         for x, t in zip(cols, (r["name"], r["qty"], r["source"], r["grams"], r["note"])):
             fig.text(x, y, str(t), fontsize=9.5, color="black" if r["source"] == "In 3D" else GREY)
     return fig
@@ -73,8 +75,13 @@ def _bom_page(model):
 
 def _section(ax, part):
     """Cut through the axis (plane XZ), hatched, with overall dimensions."""
-    box = part.shape.bounding_box()
-    cut = part.shape.intersect(Plane.XZ)
+    shape = part.shape
+    centre = shape.bounding_box().center()
+    off_axis = max(abs(centre.X), abs(centre.Y)) > 0.5
+    if off_axis:                                                   # turn it into the cutting plane
+        shape = Rot(0, 0, -math.degrees(math.atan2(centre.Y, centre.X))) * shape
+    box = shape.bounding_box()
+    cut = shape.intersect(Plane.XZ)
     for face in cut.faces():
         verts, codes = [], []
         for wire in [face.outer_wire(), *face.inner_wires()]:
@@ -85,13 +92,14 @@ def _section(ax, part):
             verts += pts + [pts[0]]
             codes += [MplPath.MOVETO] + [MplPath.LINETO] * (len(pts) - 1) + [MplPath.CLOSEPOLY]
         ax.add_patch(PathPatch(MplPath(verts, codes), facecolor=part.color + "55", edgecolor="#20242c", lw=0.9, hatch="////"))
-    verts, _ = tessellate(part.shape)
-    r = float(np.hypot(verts[:, 0], verts[:, 1]).max())            # every printed part is round: true outer diameter
-    x0, x1, z0, z1 = -r, r, box.min.Z, box.max.Z
+    verts, _ = tessellate(shape)
+    r = float(np.hypot(verts[:, 0], verts[:, 1]).max())            # parts on the axis are round: true outer diameter
+    x0, x1 = (box.min.X, box.max.X) if off_axis else (-r, r)
+    z0, z1 = box.min.Z, box.max.Z
     m = max(x1 - x0, z1 - z0) * 0.09
     arrow = dict(arrowstyle="<->", color="#b00020", lw=0.8)
     ax.annotate("", (x0, z0 - m), (x1, z0 - m), arrowprops=arrow)
-    ax.text((x0 + x1) / 2, z0 - 1.25 * m, f"Ø{x1 - x0:.2f}", color="#b00020", ha="center", va="top", fontsize=9)
+    ax.text((x0 + x1) / 2, z0 - 1.25 * m, f"{x1 - x0:.2f}" if off_axis else f"Ø{x1 - x0:.2f}", color="#b00020", ha="center", va="top", fontsize=9)
     ax.annotate("", (x0 - m, z0), (x0 - m, z1), arrowprops=arrow)
     ax.text(x0 - 1.25 * m, (z0 + z1) / 2, f"{z1 - z0:.2f}", color="#b00020", ha="right", va="center", rotation=90, fontsize=9)
     ax.set_xlim(x0 - 3 * m, x1 + m)

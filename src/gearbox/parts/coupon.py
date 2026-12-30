@@ -6,7 +6,7 @@ from build123d import Box, Pos
 from .common import BOTTOM, cyl, single
 
 HOLES = (3, 5, 6, 8)                    # pin / motor shaft / pin / planet bearing
-FITS = (0.0, 0.1, 0.15, 0.2, 0.3)       # row 1..5, marked by 1..5 notches on the left edge
+FITS = (0.15, 0.2, 0.25, 0.3)          # row 1..4, marked by 1..4 notches on the left edge
 PITCH_X, PITCH_Y = 13.0, 12.0
 
 
