@@ -111,7 +111,6 @@ class Design:
         self.washer_ring_od = 65 + self.contour
         self.cavity_d = 56 + 1.0
         self.cavity_h = self.out_z0 - self.gear_z1
-        self.seat_d = 60 + fit
 
     # ------------------------------------------------------------------ carrier
     def _carrier(self):
@@ -162,9 +161,11 @@ class Design:
             self.bush40_od, self.bush40_bore = 44 + contour, 40 + 3 * fit + 0.1
             self.sleeve60_od, self.sleeve60_bore = 60 + contour, 44 + fit
             self.support_name = "Bạc đồng 40x44x12"
+            self.seat_d = 60 + fit
         else:
-            self.bearing_od, self.bearing_bore = 60, 40
-            self.support_name = "Vòng bi 6908 (40x60x12)"
+            self.bearing_od, self.bearing_bore = 62, 40
+            self.support_name = "Vòng bi 6908 (40x62x12)"
+            self.seat_d = self.bearing_od + fit
 
     # ------------------------------------------------------------------ optional D-flat key for motor / driven shaft
     def _loose_parts(self):

@@ -75,7 +75,8 @@ def cap_washer(d):
     body -= cyl(d.cavity_d, d.cavity_h)
     body -= cyl(d.seat_d, h - d.cavity_h, d.cavity_h)
     body += radial_box(d.washer_ring_od / 2 - 0.5, d.washer_ring_od / 2 + k, k, ang, h)
-    body -= radial_box(d.seat_d / 2 - 0.5, d.seat_d / 2 + k + d.fit, k + d.fit, ang, h - d.cavity_h, d.cavity_h)
+    if d.bushing_output:                                # the printed sleeve has a key, the ball bearing does not
+        body -= radial_box(d.seat_d / 2 - 0.5, d.seat_d / 2 + k + d.fit, k + d.fit, ang, h - d.cavity_h, d.cavity_h)
     return single(body)
 
 

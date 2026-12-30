@@ -39,7 +39,7 @@ RING = "Ring và vỏ"
 
 OPTIONS = (
     Option("output_support", BASIC, "Ổ đỡ trục ra", "6908", "Chi tiết nằm giữa vòng đệm nắp và trục ra Ø40.",
-           choices=(("6908", "Vòng bi 6908 (40x60x12)"), ("bushing", "Bạc đồng 40x44x12 và ống lót nhựa"))),
+           choices=(("6908", "Vòng bi 6908 (40x62x12)"), ("bushing", "Bạc đồng 40x44x12 và ống lót nhựa"))),
     Option("planet_support", BASIC, "Ổ đỡ planet", "bearing", "Chi tiết nằm trong 3 bánh răng planet.",
            choices=(("bearing", "6 vòng bi 693 (3x8x4), chốt Ø3"), ("bushing", "3 bạc đồng 8x6x10, chốt Ø6"))),
     # ---- printer calibration
