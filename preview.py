@@ -54,8 +54,8 @@ def cached_ring(make_ring):
 
 
 # %% 2. preview: run after each change (save the file first)
-# CONFIG = Path(__file__).parent / "configs" / "default.json"
-CONFIG = Path(__file__).parent / "configs" / "oilite.json"
+CONFIG = Path(__file__).parent / "configs" / "default.json"
+# CONFIG = Path(__file__).parent / "configs" / "oilite.json"
 # EXPLODE = True      # True: pull the parts apart along the axis, in assembly order.  False: assembled
 EXPLODE = False
 

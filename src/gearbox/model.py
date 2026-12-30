@@ -103,6 +103,10 @@ def build_model(cfg=None, moving_angle=0.0):
             Part("pin", f"Chốt thép Ø6x{f(d.pin_l)}", BUY, hardware.pin(d), on_pins(d.gear_z0), "#ccccd9", 6, note="Trục của planet"),
         ]
     parts += [
+        Part("pin_washer", f"Vòng đệm chốt {f(d.pin_washer_od)}x{f(d.pin_washer_bore)}x{f(d.pin_washer_h)}", PRINT,
+             hardware.pin_washer(d), on_pins(d.gear_z1), "#d9c27a", carrier_layer - 0.5,
+             note="Lót khe giữa planet và đĩa carrier",
+             dims={"Đường kính ngoài": d.pin_washer_od, "Lỗ": d.pin_washer_bore, "Dày": d.pin_washer_h}),
         Part("carrier", "Carrier và trục ra", PRINT, carrier.carrier(d), [at(d.carrier_z0, rot=moving_angle)], "#e63333", carrier_layer,
              dims={"Đường kính đĩa": d.disc_d, "Trục ra": d.shaft_d, "Cao": d.shaft_z1 - d.carrier_z0, "Lỗ chốt": d.pin_hole_d,
                    "Bán kính chốt": d.a, "4 lỗ trục ra": d.out_hole_d, "Vòng tròn 4 lỗ": 2 * d.out_pcd_r, "Lỗ giữa": d.out_bore_d}),

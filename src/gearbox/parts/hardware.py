@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 
 from ..design import M3, NEMA17
-from .common import arc, cyl, extrude_edges, hexagon, line, radial_box, single, tube
+from .common import arc, cyl, extrude_edges, hexagon, line, radial_arc, radial_box, single, tube
 
 
 def motor(d, shaft_rot=0.0):
@@ -53,12 +53,17 @@ def pin(d):
     return single(cyl(d.pin_d, d.pin_l))
 
 
+def pin_washer(d):
+    """Shim on the planet pin, between the planet and the carrier disc."""
+    return single(tube(d.pin_washer_od, d.pin_washer_bore, d.pin_washer_h))
+
+
 def bearing_6908(d):
     return single(tube(d.bearing_od, d.bearing_bore, d.out_h))
 
 
 def _key_rib(d, od):
-    return radial_box(od / 2 - 0.5, od / 2 + d.stack_key, d.stack_key, d.stack_key_angle, d.out_h)
+    return radial_arc(od / 2, d.stack_key, d.stack_key_angle, d.out_h)
 
 
 def bushing_40(d):
@@ -66,10 +71,10 @@ def bushing_40(d):
 
 
 def sleeve_62(d):
-    """Printed sleeve between the cap washer and the bronze bushing, with its own key groove inside."""
+    """Printed sleeve between the cap washer and the bronze bushing: a key rib outside, a key groove inside."""
     body = tube(d.sleeve62_od, d.sleeve62_bore, d.out_h) + _key_rib(d, d.sleeve62_od)
     r, k = d.sleeve62_bore / 2, d.stack_key
-    return single(body - radial_box(r - 0.5, r + k + d.fit, k + d.fit, d.stack_key_angle, d.out_h))
+    return single(body - radial_arc(r, k + d.stack_key_fit, d.stack_key_angle, d.out_h))
 
 
 def shaft_key(d):

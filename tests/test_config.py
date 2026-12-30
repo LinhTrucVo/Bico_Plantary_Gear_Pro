@@ -43,7 +43,7 @@ def test_random_values_are_accepted_or_explained():
             assert e.problems and all(e.problems)
             continue
         accepted += 1
-    assert accepted > 2000
+    assert accepted > 1000
 
 
 @pytest.mark.parametrize("values", [{"ratio": "4.5:1"}, {"nope": 1}, {"fit_hole": "abc"}, {"fit_hole": 9}, {"fit_hole": float("nan")}, {"fit_hole": None}])

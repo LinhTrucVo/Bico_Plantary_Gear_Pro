@@ -32,8 +32,8 @@ class Design:
         self._gears()
         self._stack()
         self._plate()
-        self._cap()
         self._carrier()
+        self._cap()
         self._sun()
         self._planet_support()
         self._output_support()
@@ -62,8 +62,8 @@ class Design:
         self.boss_z = self.floor_z + self.ring_h - self.w
         self.wall_z = self.floor_z + 6                   # half of the ring sits in the plate, half in the cap
         self.carrier_z0 = self.gear_z1 + 0.6
-        self.disc_t = 5
-        self.out_z0 = self.carrier_z0 + self.disc_t + 0.6
+        self.disc_t = 5.4                               # rim thickened 0.4 mm upward; the output seat stays put
+        self.out_z0 = self.carrier_z0 + 5 + 0.6
         self.out_h = 12                                  # 6908 / bushing height
         self.bearing_top_z = self.out_z0 + self.out_h
         self.cap_z1 = self.bearing_top_z + 1.7
@@ -107,16 +107,19 @@ class Design:
         self.cap_lip_t = 1.5
         self.cap_head_d, self.cap_head_h = 5.0 + fit, 3.1
         self.cap_screw_l = 35
-        self.stack_key, self.stack_key_angle = 1.0, 45   # anti-rotation chain: cap <- washer <- sleeve <- bushing
+        # Anti-rotation chain, round keys of this radius: cap <- washer <- sleeve <- bushing
+        # fit is a diameter allowance, so the groove grows by fit / 2 on the radius.
+        self.stack_key, self.stack_key_angle = 0.55, 45
+        self.stack_key_fit = self.fit / 2
         self.washer_ring_od = 65 + self.contour
-        self.cavity_d = 56 + 1.0
+        self.cavity_d = 59.0
         self.cavity_h = self.out_z0 - self.gear_z1
 
     # ------------------------------------------------------------------ carrier
     def _carrier(self):
         fit = self.fit
-        self.disc_d = 56
-        self.shaft_d = 40 + self.contour
+        self.disc_d = 58.6                               # cavity stays 59, radial gap 0.2 mm
+        self.shaft_d = 40 + self.contour - 0.15           # clearance so the printed shaft enters the 6908 / bushing
         self.pin_hole_d = 6 + fit
         self.pin_hole_depth = 4.4
         self.out_hole_d, self.out_pcd_r, self.out_depth = 6, 22 / 2, 8
@@ -145,6 +148,9 @@ class Design:
         fit, contour = self.fit, self.contour
         self.planet_bore = 8 + fit
         self.pin_l = self.carrier_z0 + self.pin_hole_depth - self.gear_z0
+        # Printed shim on each pin, in the gap between the planet and the carrier disc.
+        self.pin_washer_h, self.pin_washer_od = 0.5, 10.0
+        self.pin_washer_bore = (3 if self.planet_bearings else 6) + fit
         if self.planet_bearings:
             self.pin_d = 3 + contour
             self.bearing_693 = SimpleNamespace(od=8, bore=3, h=4)
@@ -185,6 +191,9 @@ class Design:
         h = NEMA23_PITCH / 2
         nema23 = min(math.dist(key, (sx * h, sy * h)) for sx in (-1, 1) for sy in (-1, 1))
         return [
+            ("Thành vòng đệm nắp quanh ổ trục ra",
+             (self.washer_ring_od - self.seat_d) / 2 - (self.stack_key + self.stack_key_fit if self.bushing_output else 0),
+             MIN_WALL, "Giảm bù lỗ."),
             ("Thành sun quanh lỗ trục", self.m * self.zs / 2 - 1.25 * self.m - self.sun_bore / 2, MIN_WALL, "Giảm bù lỗ."),
             ("Thành planet quanh ổ đỡ", self.m * self.zp / 2 - 1.25 * self.m - self.planet_bore / 2, MIN_WALL, "Giảm bù lỗ."),
             ("Nhựa giữa rãnh chốt ring và lỗ NEMA23", nema23 - (self.key_hole_d + self.motor_csk_d) / 2, MIN_WALL,

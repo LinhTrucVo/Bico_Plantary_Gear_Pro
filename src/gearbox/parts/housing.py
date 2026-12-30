@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 
 from ..design import NEMA17, NEMA23_PITCH
-from .common import arc, cyl, extrude_edges, hexagon, line, polar, radial_box, single, tube
+from .common import arc, cyl, extrude_edges, hexagon, line, polar, radial_arc, radial_box, single, tube
 
 
 def _lug_key(d, deg, h, z, grow=0.0):
@@ -74,9 +74,9 @@ def cap_washer(d):
     body = cyl(d.washer_ring_od, h)
     body -= cyl(d.cavity_d, d.cavity_h)
     body -= cyl(d.seat_d, h - d.cavity_h, d.cavity_h)
-    body += radial_box(d.washer_ring_od / 2 - 0.5, d.washer_ring_od / 2 + k, k, ang, h)
+    body += radial_arc(d.washer_ring_od / 2, k, ang, h)
     if d.bushing_output:                                # the printed sleeve has a key, the ball bearing does not
-        body -= radial_box(d.seat_d / 2 - 0.5, d.seat_d / 2 + k + d.fit, k + d.fit, ang, h - d.cavity_h, d.cavity_h)
+        body -= radial_arc(d.seat_d / 2, k + d.stack_key_fit, ang, h - d.cavity_h, d.cavity_h)
     return single(body)
 
 
@@ -95,5 +95,5 @@ def cap(d):
     for deg in d.lug_key_angles:
         body += _lug_key(d, deg, d.lug_key_h, -d.lug_key_h)
     r, k = d.cap_recess_d / 2, d.stack_key
-    body -= radial_box(r - 0.5, r + k + d.fit, k + d.fit, d.stack_key_angle, d.bearing_top_z - d.wall_z)
+    body -= radial_arc(r, k + d.stack_key_fit, d.stack_key_angle, d.bearing_top_z - d.wall_z)
     return single(body)

@@ -31,6 +31,11 @@ def radial_box(r0, r1, width, deg, h, z=0.0, x=0.0, y=0.0):
     return Pos(x, y, z) * Rot(0, 0, deg) * Pos((r0 + r1) / 2, 0, 0) * Box(r1 - r0, width, h, align=BOTTOM)
 
 
+def radial_arc(r, depth, deg, h, z=0.0):
+    """Round key or groove: a cylinder whose axis is on the circle of radius r, so it reaches `depth` past it."""
+    return cyl(2 * depth, h, z, *polar(r, deg))
+
+
 def prism(wire, h, z=0.0):
     return Pos(0, 0, z) * Solid.extrude(Face(wire), Vector(0, 0, h))
 
@@ -57,4 +62,4 @@ def single(shape):
     return solids[0]
 
 
-__all__ = ["BOTTOM", "arc", "cyl", "extrude_edges", "hexagon", "line", "polar", "prism", "radial_box", "single", "tube"]
+__all__ = ["BOTTOM", "arc", "cyl", "extrude_edges", "hexagon", "line", "polar", "prism", "radial_arc", "radial_box", "single", "tube"]

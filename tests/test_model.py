@@ -6,7 +6,9 @@ from build123d import Mesher, Rot, import_step
 
 from gearbox import bom, checks, export
 from gearbox.config import make_config
+from gearbox.design import MIN_WALL
 from gearbox.model import BUY, PRINT, build_model, printed
+from gearbox.parts.common import tube
 
 CONFIGS = {
     "default": {},
@@ -30,6 +32,17 @@ def part(model, pid):
 def test_all_checks_pass(name):
     failed = [c for c in checks.run_all(build_model(make_config(CONFIGS[name]))) if not c.ok]
     assert not failed, failed
+
+
+@pytest.mark.parametrize("name", CONFIGS)
+def test_wall_around_the_output_seat_is_whole(name):
+    """Measured on the solid: the cap washer keeps MIN_WALL around the seat, also at the key groove."""
+    model = build_model(make_config(CONFIGS[name]))
+    d = model.design
+    groove = d.stack_key + d.stack_key_fit if d.bushing_output else 0.0
+    wall = tube(d.seat_d + 2 * (groove + MIN_WALL), d.seat_d + 2 * groove, d.out_h, d.cavity_h)
+    missing = wall - part(model, "cap_washer").shape
+    assert missing is None or sum(s.volume for s in missing.solids()) < 1e-3
 
 
 def test_interference_check_detects_a_wrong_part():
