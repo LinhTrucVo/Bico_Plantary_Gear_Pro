@@ -9,7 +9,7 @@ from types import SimpleNamespace
 from build123d import Color, Compound, Pos, Rot
 
 from . import gears
-from .design import M3, NEMA17, Design
+from .design import M3, Design
 from .parts import carrier, coupon, hardware, housing
 from .parts import gears as gear_parts
 from .parts.common import polar
@@ -47,11 +47,10 @@ class Part:
 def build_model(cfg=None, moving_angle=0.0):
     """moving_angle: carrier rotation in degrees (used by the collision tests)."""
     d = Design(cfg)
-    sun_rot, planets = gears.pose(d, moving_angle)
+    sun_rot, planets = (moving_angle, []) if d.direct else gears.pose(d, moving_angle)
     at = lambda z, x=0.0, y=0.0, rot=0.0: Pos(x, y, z) * Rot(0, 0, rot)
     lugs = [polar(d.lug_r, g) for g in d.lug_angles]
-    p = NEMA17.pitch / 2
-    motor_xy = [(p, p), (-p, p), (-p, -p), (p, -p)]
+    motor_xy = list(d.motor_holes)
     on_planets = lambda z: [at(z, *polar(d.a, ang), rot) for ang, rot in planets]
     on_pins = lambda z: [at(z, *polar(d.a, ang)) for ang, _ in planets]
     f = lambda v: f"{round(v, 2):g}"
@@ -60,16 +59,19 @@ def build_model(cfg=None, moving_angle=0.0):
     washer_layer = carrier_layer + 1
     cap_layer = washer_layer + (3 if d.bushing_output else 2)
 
+    if d.direct:
+        return _direct_model(d, at, lugs, motor_xy, sun_rot)
     parts = [
-        Part("motor", "Motor NEMA17 42x40", BUY, hardware.motor(d, sun_rot), [at(0)], "#4d4d54", 0,
-             note=f"Trục Ø{NEMA17.shaft_d} mặt vát"),
+        Part("motor", f"Motor {d.motor.label}", BUY, hardware.motor(d, sun_rot), [at(0)], "#4d4d54", 0,
+             note=f"Trục Ø{d.motor.shaft_d:g}" + (" mặt vát" if d.has_flat else "")),
         Part("plate", "Tấm đế motor", PRINT, housing.plate(d), [at(0)], "#ffd91a", 1,
              dims={"Đường kính thân": d.housing_od, "Cao": d.wall_z, "Độ dày sàn": d.floor_z, "Lỗ đặt ring": d.ring_seat_d,
-                   "Lỗ giữa": d.bore_d, "Lưới lỗ NEMA17": NEMA17.pitch, "Vòng tròn vít nắp": 2 * d.lug_r}),
+                   "Lỗ giữa": d.bore_d, "Vòng tròn vít nắp": 2 * d.lug_r}),
         Part("plate_washer", "Vòng đệm tấm đế", PRINT, housing.plate_washer(d), [at(d.washer_z0)], "#f2bf33", 1.35,
              note="Chỉ cho tầng xếp chồng",
              dims={"Đường kính đĩa": d.washer_od, "Lỗ giữa": d.washer_bore_d, "Dày": d.washer_h, "Tai rộng": d.washer_tab_w}),
-        Part("motor_screw", f"Vít M3x{d.motor_screw_l} đầu trụ", BUY, hardware.screw(d.motor_screw_l, 5.5, 3.0),
+        Part("motor_screw", f"Vít M{d.motor_screw_d:g}x{d.motor_screw_l} đầu trụ", BUY,
+             hardware.screw(d.motor_screw_l, d.motor_head_d, d.motor_head_h, d.motor_screw_d),
              [at(d.boss_z, x, y) for x, y in motor_xy], "#0d0d0d", 1.5, note="Tấm đế vào motor"),
         Part("nut", "Đai ốc M3", BUY, hardware.nut(d), [at(0, x, y, g) for (x, y), g in zip(lugs, d.lug_angles)],
              "#bfbfc7", -0.17, note="Hốc dưới tấm đế"),
@@ -80,9 +82,10 @@ def build_model(cfg=None, moving_angle=0.0):
         Part("sun", f"Bánh răng sun {d.zs}T", PRINT, gear_parts.sun(d), [at(d.sun_z0, rot=sun_rot)], "#ff8000", 3, flip=True,
              dims={"Số răng": d.zs, "Mô-đun": d.m, "Lỗ trục": d.sun_bore, "Cao": d.hub_h + d.w, "Hub": d.hub_d}),
         Part("grub_screw", "Vít chặn M3x10", BUY, None, [None] * len(d.grub_angles), note="Giữ sun trên trục motor"),
-        Part("shaft_key", "Chốt mặt vát (tùy chọn)", PRINT, hardware.shaft_key(d),
-             [at(d.sun_z0, rot=sun_rot), at(d.shaft_z1 - d.shaft_key_l, rot=moving_angle)], "#e666b3", 3.5,
-             note="Chỉ dùng khi trục có mặt vát", dims={"Dài": d.shaft_key_l, "Gân rộng": d.shaft_key_rib_w}),
+        *([Part("shaft_key", "Chốt mặt vát (tùy chọn)", PRINT, hardware.shaft_key(d),
+               [at(d.sun_z0, rot=sun_rot), at(d.shaft_z1 - d.shaft_key_l, rot=moving_angle)], "#e666b3", 3.5,
+               note="Chỉ dùng khi trục có mặt vát", dims={"Dài": d.shaft_key_l, "Gân rộng": d.shaft_key_rib_w})]
+          if d.has_flat else []),
         Part("planet", f"Bánh răng planet {d.zp}T", PRINT, gear_parts.planet(d), on_planets(d.gear_z0), "#33bf4d", 4,
              dims={"Số răng": d.zp, "Mô-đun": d.m, "Lỗ ổ đỡ": d.planet_bore, "Bề rộng": d.w}),
     ]
@@ -132,6 +135,28 @@ def build_model(cfg=None, moving_angle=0.0):
         Part("cap_screw", f"Vít M3x{d.cap_screw_l} đầu trụ", BUY, hardware.screw(d.cap_screw_l, 5.0, d.cap_head_h),
              [at(d.cap_z1, x, y) for x, y in lugs], "#0d0d0d", cap_layer + 1, note="Siết nắp, tấm đế và đai ốc"),
     ]
+    return SimpleNamespace(design=d, parts=parts)
+
+
+def _direct_model(d, at, lugs, motor_xy, shaft_rot):
+    """Ratio 1: the motor shaft drives the output shaft.  No planetary gears."""
+    parts = [
+        Part("motor", f"Motor {d.motor.label}", BUY, hardware.motor(d, shaft_rot), [at(0)], "#4d4d54", 0,
+             note=f"Trục Ø{d.motor.shaft_d:g}"),
+        Part("plate", "Tấm đế motor", PRINT, housing.plate(d), [at(0)], "#ffd91a", 1),
+        Part("motor_screw", f"Vít M{d.motor_screw_d:g}x{d.motor_screw_l} đầu trụ", BUY,
+             hardware.screw(d.motor_screw_l, d.motor_head_d, d.motor_head_h, d.motor_screw_d),
+             [at(d.boss_z, x, y) for x, y in motor_xy], "#0d0d0d", 1.5, note="Tấm đế vào motor"),
+        Part("carrier", "Trục ra truyền thẳng", PRINT, carrier.carrier(d), [at(d.carrier_z0)], "#e63333", 4),
+        Part("cap_washer", "Vòng đệm nắp", PRINT, housing.cap_washer(d), [at(d.gear_z1)], "#73bfe6", 5),
+        Part("output_support", d.support_name, BUY,
+             hardware.bushing_40(d) if d.bushing_output else hardware.bearing_6908(d), [at(d.out_z0)], "#8ca6cc", 6),
+        Part("cap", "Nắp", PRINT, housing.cap(d), [at(d.wall_z)], "#9959d9", 7, flip=True),
+        Part("cap_screw", f"Vít M3x{d.cap_screw_l} đầu trụ", BUY, hardware.screw(d.cap_screw_l, 5.0, d.cap_head_h),
+             [at(d.cap_z1, x, y) for x, y in lugs], "#0d0d0d", 8),
+    ]
+    if d.bushing_output:
+        parts.insert(6, Part("sleeve_62", "Ống lót nhựa", PRINT, hardware.sleeve_62(d), [at(d.out_z0)], "#59cccc", 5.5))
     return SimpleNamespace(design=d, parts=parts)
 
 

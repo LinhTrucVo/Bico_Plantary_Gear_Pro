@@ -39,7 +39,7 @@ def cached_ring(make_ring):
     """Wrap parts.gears.ring with the disk cache."""
     def ring(d):
         values = (d.m, d.zr, d.tooth_thin, d.tooth_tip_cut, d.ring_od, d.ring_h,
-                  d.key_r, d.key_angle, d.key_hole_d, build123d.__version__)
+                  d.key_r, d.key_angle, d.key_hole_d, d.helical, d.helix_deg, d.w, build123d.__version__)
         code = b"".join(Path(m.__file__).read_bytes() for m in (gears, involute, gear_parts, common))
         path = CACHE / f"ring-{hashlib.sha256(repr(values).encode() + code).hexdigest()[:16]}.brep"
         if path.exists():
@@ -54,8 +54,8 @@ def cached_ring(make_ring):
 
 
 # %% 2. preview: run after each change (save the file first)
-CONFIG = Path(__file__).parent / "configs" / "default.json"
-# CONFIG = Path(__file__).parent / "configs" / "oilite.json"
+# CONFIG = Path(__file__).parent / "configs" / "default.json"
+CONFIG = Path(__file__).parent / "configs" / "oilite.json"
 # EXPLODE = True      # True: pull the parts apart along the axis, in assembly order.  False: assembled
 EXPLODE = False
 

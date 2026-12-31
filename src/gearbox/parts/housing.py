@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import math
 
-from ..design import NEMA17, NEMA23_PITCH
 from .common import arc, cyl, extrude_edges, hexagon, line, polar, radial_arc, radial_box, single, tube
 
 
@@ -33,14 +32,12 @@ def plate(d):
     for x, y in lugs:
         body += cyl(d.lug_d, d.wall_z, 0, x, y)
     body += tube(d.boss_d, d.bore_d, d.boss_z - d.floor_z, d.floor_z)
-    p = NEMA17.pitch / 2
-    for x, y in ((p, p), (-p, p), (-p, -p), (p, -p)):
+    for x, y in d.motor_holes:
         body -= cyl(d.motor_thr_d, d.boss_z - d.motor_csk_h, 0, x, y)
         body -= cyl(d.motor_csk_d, d.motor_csk_h, d.boss_z - d.motor_csk_h, x, y)
-    p = NEMA23_PITCH / 2
-    for x, y in ((p, p), (-p, p), (-p, -p), (p, -p)):
-        body -= cyl(d.motor_thr_d, d.nema23_csk_z, 0, x, y)
-        body -= cyl(d.motor_csk_d, d.wall_z - d.nema23_csk_z, d.nema23_csk_z, x, y)
+    for x, y in d.extra_motor_holes:
+        body -= cyl(d.extra_motor_thr_d, d.nema23_csk_z, 0, x, y)
+        body -= cyl(d.extra_motor_csk_d, d.wall_z - d.nema23_csk_z, d.nema23_csk_z, x, y)
     for (x, y), deg in zip(lugs, d.lug_angles):
         body -= cyl(d.screw_hole_d, d.wall_z, 0, x, y)
         body -= hexagon(d.nut_pocket_af, d.nut_pocket_h, 0, x, y, deg)
@@ -57,8 +54,7 @@ def plate_washer(d):
     body = tube(d.washer_od, d.washer_bore_d, d.washer_h)
     for deg in d.washer_angles:
         body += radial_box(d.washer_od / 2 - 1, d.washer_tab_r, d.washer_tab_w, deg, d.washer_h)
-    p = NEMA17.pitch / 2
-    for x, y in ((p, p), (-p, p), (-p, -p), (p, -p)):
+    for x, y in d.motor_holes:
         body -= cyl(d.washer_screw_d, d.washer_h, 0, x, y)
     return single(body)
 

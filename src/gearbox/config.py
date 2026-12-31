@@ -35,9 +35,20 @@ class Option:
 
 BASIC = "Cơ bản"
 FIT = "Độ khít khi in"
-RING = "Ring và vỏ"
 
 OPTIONS = (
+    Option("module", BASIC, "Module bánh răng", "1", "Module càng nhỏ thì hộp càng nhỏ. Bản đã review dùng M1.",
+           choices=(("0.3", "M0.3"), ("0.5", "M0.5"), ("0.8", "M0.8"), ("1", "M1.0"), ("1.5", "M1.5"))),
+    Option("motor", BASIC, "Motor", "nema17", "Mỗi mã BLDC theo một mẫu đã ghi trong README. Hãng khác có thể không khớp lỗ.",
+           choices=(("nema17", "Stepper NEMA17"), ("nema23", "Stepper NEMA23"),
+                    ("bldc_1503", "BLDC 1503"), ("bldc_1504", "BLDC 1504"), ("bldc_2208", "BLDC 2208"),
+                    ("bldc_2804", "BLDC 2804"), ("bldc_2808", "BLDC 2808"), ("bldc_4015", "BLDC 4015"))),
+    Option("tooth", BASIC, "Kiểu răng", "spur", "Răng thẳng là bản đã review. Răng chéo dùng góc xoắn 15°.",
+           choices=(("spur", "Răng thẳng"), ("helical", "Răng chéo"))),
+    Option("ratio", BASIC, "Tỷ số truyền", "4.5", "1 là truyền thẳng, không qua bánh răng hành tinh.",
+           choices=(("1", "1:1"), ("3.5", "3.5:1"), ("4", "4:1"), ("4.5", "4.5:1"), ("5", "5:1"),
+                    ("6", "6:1"), ("7", "7:1"), ("8", "8:1"), ("9", "9:1"), ("10", "10:1"),
+                    ("12", "12:1"), ("15", "15:1"))),
     Option("output_support", BASIC, "Ổ đỡ trục ra", "6908", "Chi tiết nằm giữa vòng đệm nắp và trục ra Ø40.",
            choices=(("6908", "Vòng bi 6908 (40x62x12)"), ("bushing", "Bạc đồng 40x44x12 và ống lót nhựa"))),
     Option("planet_support", BASIC, "Ổ đỡ planet", "bearing", "Chi tiết nằm trong 3 bánh răng planet.",
@@ -45,7 +56,6 @@ OPTIONS = (
     # ---- printer calibration
     Option("fit_hole", FIT, "Bù lỗ", 0.15, "Cộng vào đường kính lỗ; cũng quyết định độ rơ răng. Lắp chặt quá: tăng. Dưới 0.15 thì răng đâm nhau.", min=0.15, max=0.3, step=0.05),
     Option("contour_comp", FIT, "Bù biên ngoài", 0.0, "Cộng vào đường kính ngoài của chi tiết in. Lắp chặt quá: đặt số âm.", min=-0.2, max=0.1, step=0.05),
-    Option("ring_key_angle", RING, "Góc chốt chống xoay ring", 90.0, "Tính từ trục X, ngược chiều kim đồng hồ.", min=0, max=359, step=1, unit="độ"),
 )
 BY_KEY = {o.key: o for o in OPTIONS}
 

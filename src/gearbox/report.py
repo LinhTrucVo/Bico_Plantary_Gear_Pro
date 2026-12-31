@@ -56,7 +56,7 @@ def _image(fig, box, img, caption=""):
 
 def _bom_page(model):
     fig = Figure(figsize=A4)
-    _title(fig, "Hộp số hành tinh NEMA17: danh sách chi tiết", "Đơn vị: mm")
+    _title(fig, f"Hộp số hành tinh {model.design.motor.label}: danh sách chi tiết", "Đơn vị: mm")
     y = 0.885
     for k, v in bom.summary(model).items():
         fig.text(0.04, y, k, fontsize=9.5, color=GREY)

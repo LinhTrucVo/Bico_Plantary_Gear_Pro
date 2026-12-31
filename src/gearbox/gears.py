@@ -132,6 +132,8 @@ def collisions(d, steps=12, planet_error_deg=0.0):
 
     planet_error_deg deliberately mis-phases the planets; the tests use it to prove that this check can fail.
     """
+    if d.direct:
+        return 0
     sun, planet, ring = (polygon(f(d)) for f in (sun_wire, planet_wire, ring_wire))
     sun_tip, planet_tip, ring_tip = (f(np.hypot(*p.T)) for f, p in ((np.max, sun), (np.max, planet), (np.min, ring)))
     step = 360 / d.zs / d.ratio / steps

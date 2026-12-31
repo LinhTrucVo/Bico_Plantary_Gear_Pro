@@ -13,7 +13,7 @@ from gearbox.parts.common import tube
 CONFIGS = {
     "default": {},
     "oilite": {"output_support": "bushing", "planet_support": "bushing"},
-    "loose": {"fit_hole": 0.3, "contour_comp": -0.2, "ring_key_angle": 0},
+    "loose": {"fit_hole": 0.3, "contour_comp": -0.2},
 }
 
 VARIANTS = ("default", "oilite")

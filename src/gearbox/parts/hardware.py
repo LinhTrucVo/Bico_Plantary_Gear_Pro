@@ -3,28 +3,34 @@ from __future__ import annotations
 
 import math
 
-from ..design import M3, NEMA17
+from ..design import M3
 from .common import arc, cyl, extrude_edges, hexagon, line, radial_arc, radial_box, single, tube
 
 
 def motor(d, shaft_rot=0.0):
     """z = 0 is the mounting face.  D shaft, its flat turned with the sun (shaft_rot, degrees)."""
-    n = NEMA17
-    h, c = n.size / 2, n.chamfer
-    pts = [(-h + c, -h), (h - c, -h), (h, -h + c), (h, h - c), (h - c, h), (-h + c, h), (-h, h - c), (-h, -h + c)]
-    body = extrude_edges([line(pts[i], pts[(i + 1) % len(pts)]) for i in range(len(pts))], n.length, -n.length)
-    body += cyl(n.pilot_d, n.pilot_h) + cyl(n.shaft_d, n.shaft_l)
-    p = n.pitch / 2
-    for x, y in ((p, p), (-p, p), (-p, -p), (p, -p)):
+    n = d.motor
+    if n.shape == "square":
+        h, c = n.size / 2, n.chamfer
+        pts = [(-h + c, -h), (h - c, -h), (h, -h + c), (h, h - c), (h - c, h), (-h + c, h), (-h, h - c), (-h, -h + c)]
+        body = extrude_edges([line(pts[i], pts[(i + 1) % len(pts)]) for i in range(len(pts))], n.length, -n.length)
+    else:
+        body = cyl(n.size, n.length, -n.length)
+    if n.pilot_d:
+        body += cyl(n.pilot_d, n.pilot_h)
+    body += cyl(n.shaft_d, n.shaft_l)
+    for x, y in n.holes:
         body -= cyl(n.hole_d, n.hole_depth, -n.hole_depth, x, y)
-    body -= radial_box(d.motor_flat_x, n.shaft_d, n.shaft_d + 1, d.bore_key_angle + shaft_rot, n.shaft_l - n.pilot_h,
-                       n.pilot_h)
+    if n.flat is not None:
+        body -= radial_box(d.motor_flat_x, n.shaft_d, n.shaft_d + 1, d.bore_key_angle + shaft_rot, n.shaft_l - n.pilot_h,
+                           n.pilot_h)
     return single(body)
 
 
-def screw(length, head_d, head_h):
+def screw(length, head_d, head_h, diameter=None):
     """Socket head screw, z = 0 is the top of the head."""
-    return single(cyl(M3.d, length, -head_h - length) + cyl(head_d, head_h, -head_h))
+    dia = M3.d if diameter is None else diameter
+    return single(cyl(dia, length, -head_h - length) + cyl(head_d, head_h, -head_h))
 
 
 def nut(d):

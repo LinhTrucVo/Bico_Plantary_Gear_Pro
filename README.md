@@ -1,12 +1,55 @@
 # gearbox
 
-Parametric, 3D-printable planetary gearbox for a NEMA17 motor, written in [build123d](https://github.com/gumyr/build123d).
+Parametric, 3D-printable planetary gearbox, written in [build123d](https://github.com/gumyr/build123d).
 
 Web app (change options, preview, download): https://linhtrucvo.github.io/Bico_Plantary_Gear_Pro/
 
 This project is the successor of [Bico_Plantary_Gear](https://github.com/LinhTrucVo/Bico_Plantary_Gear), starting from commit `34f0e08`.
 
-Ratio 4.5:1 (16/20/56 teeth), Ø75 body, 37.9 mm from motor face to cap top.
+## Options
+
+Người dùng chọn các option dưới đây trên trang web, hoặc ghi vào file trong `configs/`. Giá trị trong file là mã option, không phải nhãn. Option không ghi thì dùng mặc định. Các kích thước còn lại được tính trong `design.py`. Tổ hợp không lắp được sẽ bị từ chối khi build.
+
+| Option | Mặc định | Giá trị hỗ trợ |
+|---|---|---|
+| `module` | `1` | `0.3`, `0.5`, `0.8`, `1`, `1.5` |
+| `motor` | `nema17` | `nema17`, `nema23`, `bldc_1503`, `bldc_1504`, `bldc_2208`, `bldc_2804`, `bldc_2808`, `bldc_4015` |
+| `tooth` | `spur` | `spur` răng thẳng, `helical` răng chéo |
+| `ratio` | `4.5` | `1`, `3.5`, `4`, `4.5`, `5`, `6`, `7`, `8`, `9`, `10`, `12`, `15` |
+| `output_support` | `6908` | `6908` vòng bi 6908, `bushing` bạc đồng 40x44x12 và ống lót nhựa |
+| `planet_support` | `bearing` | `bearing` vòng bi 693 và chốt Ø3, `bushing` bạc đồng 8x6x10 và chốt Ø6 |
+| `fit_hole` | `0.15` | `0.15` đến `0.3`, bước `0.05` |
+| `contour_comp` | `0` | `-0.2` đến `0.1`, bước `0.05` |
+
+Mỗi mã BLDC theo một mẫu. Hãng khác cùng mã có thể khác lỗ bắt và trục.
+
+| Option | Mẫu dùng để lấy kích thước |
+|---|---|
+| NEMA17 | Mô hình đang dùng: mặt 42.3, lỗ 31, pilot Ø22x2, trục Ø5 dài 15 |
+| NEMA23 | NEMA ICS 16: mặt 56.4, lỗ 47.14, pilot Ø38.1x1.6, lỗ Ø5.1, trục Ø6.35 |
+| `bldc_1503` | VCI SPARK 1503: Ø19x15.4, trục Ø1.5 dài 3, 4x M2 trên vòng Ø12 |
+| `bldc_1504` | iFlight XING 1504: Ø21.6, trục Ø1.5 nhô 4.0, 4x M2 bước 9x9 |
+| `bldc_2208` | DFRobot FIT1035: Ø27.5, trục Ø3 nhô 1.5, 4x M3 bước 16x19 |
+| `bldc_2804` | DFRobot FIT1034: Ø34.5, trục rỗng Ø12 nhô 4.5, 4x M2.5 bước 13.4 |
+| `bldc_2808` | EMAX E3 2808: Ø34.8, trục Ø5 nhô 15, 4x M3 trên vòng Ø19 |
+| `bldc_4015` | DFRobot FIT1036: Ø45, trục rỗng Ø10, 4x M2.5 trên vòng Ø26 |
+
+Bản mặc định: NEMA17, module 1, răng thẳng, tỷ số 4.5:1 (16/20/56 răng), thân Ø75, cao 37.9 mm từ mặt motor đến mặt nắp.
+
+Các tổ hợp option khác **chưa được review và chưa được test**. Cân nhắc trước khi in. Chỉ hai bản trong `configs/` là đã review; cả hai cũng chưa test in.
+
+| Tổ hợp | Đã review | Đã test |
+|---|---|---|
+| Mặc định, vòng bi 6908 và 693 (`default.json`) | Có | Chưa |
+| Mặc định, bạc đồng oilite (`oilite.json`) | Có | Chưa |
+| Module M0.3, M0.5, M0.8, M1.5 | Chưa | Chưa |
+| Motor NEMA23, BLDC 1503, 1504, 2208, 2804, 2808, 4015 | Chưa | Chưa |
+| Răng chéo | Chưa | Chưa |
+| Tỷ số 1, 3.5, 4, 5, 6, 7, 8, 9, 10, 12 | Chưa | Chưa |
+| Tỷ số 15:1 | Không lắp được với 3 planet | Chưa |
+
+
+Góc chốt chống xoay ring luôn là 90°, tính từ trục X, ngược chiều kim đồng hồ.
 
 Check these before you print:
 

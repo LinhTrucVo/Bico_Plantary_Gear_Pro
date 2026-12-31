@@ -40,6 +40,17 @@ def prism(wire, h, z=0.0):
     return Pos(0, 0, z) * Solid.extrude(Face(wire), Vector(0, 0, h))
 
 
+def twisted_prism(wire, h, z, twist_deg, sections=6):
+    """Loft the same outline, rotated evenly from z to z + h.  twist_deg is the turn of the top face."""
+    if abs(twist_deg) < 1e-9:
+        return prism(wire, h, z)
+    wires = []
+    for i in range(sections + 1):
+        t = i / sections
+        wires.append(Pos(0, 0, z + h * t) * Rot(0, 0, twist_deg * t) * wire)
+    return Solid.make_loft(wires, ruled=True)
+
+
 def extrude_edges(edges, h, z=0.0):
     return prism(Wire(edges), h, z)
 
@@ -62,4 +73,4 @@ def single(shape):
     return solids[0]
 
 
-__all__ = ["BOTTOM", "arc", "cyl", "extrude_edges", "hexagon", "line", "polar", "prism", "radial_arc", "radial_box", "single", "tube"]
+__all__ = ["BOTTOM", "arc", "cyl", "extrude_edges", "hexagon", "line", "polar", "prism", "radial_arc", "radial_box", "single", "tube", "twisted_prism"]
