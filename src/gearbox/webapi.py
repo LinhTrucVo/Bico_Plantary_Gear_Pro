@@ -11,13 +11,13 @@ from pathlib import Path
 import numpy as np
 
 from . import bom, checks, export
-from .config import ConfigError, defaults, make_config, schema
+from .config import ConfigError, defaults, make_config, preset_values, schema
 from .meshio import tessellate
 from .model import build_model, exploded_offset
 
 
 def form():
-    return {"options": schema(), "defaults": defaults()}
+    return {"options": schema(), "defaults": defaults(), "presets": preset_values()}
 
 
 def _b64(array, dtype):

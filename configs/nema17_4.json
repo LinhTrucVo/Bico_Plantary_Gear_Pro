@@ -1,0 +1,9 @@
+{
+  "preset": "nema17_4",
+  "module": "1",
+  "motor": "nema17",
+  "tooth": "spur",
+  "ratio": "4",
+  "output_support": "6908",
+  "planet_support": "bearing"
+}

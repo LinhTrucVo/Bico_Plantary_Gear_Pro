@@ -1,0 +1,9 @@
+{
+  "preset": "nema23_45",
+  "module": "1",
+  "motor": "nema23",
+  "tooth": "spur",
+  "ratio": "4.5",
+  "output_support": "6908",
+  "planet_support": "bearing"
+}

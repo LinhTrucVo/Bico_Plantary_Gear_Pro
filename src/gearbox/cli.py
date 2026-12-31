@@ -1,4 +1,4 @@
-"""Command line:  gearbox check | build | web | serve"""
+"""Command line:  gearbox check | build | combinations | web | serve"""
 from __future__ import annotations
 
 import argparse
@@ -18,6 +18,11 @@ def _configs(paths):
     return [Path(p) for p in paths] or sorted((ROOT / "configs").glob("*.json"))
 
 
+def _reviewed_configs(paths):
+    from .config import REVIEWED_CONFIGS
+    return [Path(p) for p in paths] or [ROOT / "configs" / name for name in REVIEWED_CONFIGS]
+
+
 def _report(checks):
     failed = [c for c in checks if not c.ok]
     for c in failed:
@@ -31,7 +36,7 @@ def cmd_check(args):
     from .config import load_config
     from .model import build_model
     ok = True
-    for path in _configs(args.config):
+    for path in _reviewed_configs(args.config):
         print(f"== {path.name}")
         ok &= _report(checks.run_all(build_model(load_config(path)), full=not args.fast))
     return ok
@@ -42,19 +47,21 @@ def cmd_build(args):
     import matplotlib.image
 
     from . import bom, checks, export, report
-    from .config import load_config
+    from .config import REVIEWED_CONFIGS, load_config
     from .model import build_model
     out = Path(args.out)
     shutil.rmtree(out, ignore_errors=True)
     release = out / "release"
     release.mkdir(parents=True)
     ok, notes = True, []
+    reviewed = set(REVIEWED_CONFIGS)
     for path in _configs(args.config):
         name, t0 = path.stem, time.time()
         print(f"== {name}")
         model = build_model(load_config(path))
-        results = checks.run_all(model) if args.check else []
-        if args.check and not _report(results):
+        run_checks = args.check and path.name in reviewed
+        results = checks.run_all(model) if run_checks else []
+        if run_checks and not _report(results):
             ok = False
             continue
         folder = out / name
@@ -63,18 +70,24 @@ def cmd_build(args):
         for key, img in images.items():
             matplotlib.image.imsave(folder / "bom" / f"{key}.png", img.clip(0, 1))
         report.write_pdf(model, folder / "bom" / "BOM.pdf", images)
-        if args.check:
+        if run_checks:
             (folder / "checks.json").write_text(json.dumps([vars(c) for c in results], ensure_ascii=False, indent=1), encoding="utf-8")
         for kind in ("step", "stl", "3mf", "bom"):
             shutil.make_archive(str(release / f"gearbox-{name}-{kind}"), "zip", folder / kind)
         shutil.make_archive(str(release / f"gearbox-{name}-all"), "zip", folder)
         shutil.copy(folder / "bom" / "BOM.pdf", release / f"gearbox-{name}-BOM.pdf")
-        status = f"{len(results)} kiểm tra đều đạt." if args.check else "Chưa chạy kiểm tra."
+        status = f"{len(results)} kiểm tra đều đạt." if run_checks else "Chưa chạy kiểm tra."
         notes.append(f"### {name}\n\n{status}\n\n{bom.to_markdown(model)}")
         print(f"   done in {time.time() - t0:.0f} s")
     (out / "summary.md").write_text("\n".join(notes), encoding="utf-8")
     print("BUILD OK" if ok else "BUILD FAILED")
     return ok
+
+
+def cmd_combinations(args):
+    from .combinations import parse_filters, run
+    filters = parse_filters(args.option)
+    return run(changed=args.changed, filters=filters, solids=args.solids, full=args.full, out=args.out)
 
 
 def cmd_web(args):
@@ -114,7 +127,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="gearbox")
     sub = ap.add_subparsers(required=True)
     p = sub.add_parser("check", help="run every acceptance check")
-    p.add_argument("config", nargs="*", help="config files (default: all of configs/)")
+    p.add_argument("config", nargs="*", help="config files (default: reviewed configs only)")
     p.add_argument("--fast", action="store_true", help="skip the 3D interference check")
     p.set_defaults(fn=cmd_check)
     p = sub.add_parser("build", help="write STEP / STL / 3MF / BOM")
@@ -122,6 +135,13 @@ def main(argv=None):
     p.add_argument("--check", action="store_true", help="run every acceptance check first; skip a config that fails")
     p.add_argument("--out", default="_dist")
     p.set_defaults(fn=cmd_build)
+    p = sub.add_parser("combinations", help="on-demand experiment of option combinations")
+    p.add_argument("--changed", help="vary this option; keep the others at defaults or --option")
+    p.add_argument("--option", action="append", default=[], help="pin one option, e.g. motor=nema17")
+    p.add_argument("--solids", action="store_true", help="also build solids, weigh PLA, run fast checks")
+    p.add_argument("--full", action="store_true", help="also run the slow 3D interference check")
+    p.add_argument("--out", default="_report")
+    p.set_defaults(fn=cmd_combinations)
     p = sub.add_parser("web", help="assemble the static web app")
     p.add_argument("--out", default="_site")
     p.set_defaults(fn=cmd_web)

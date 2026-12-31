@@ -1,7 +1,7 @@
 """Sun, planet and ring gear."""
 from __future__ import annotations
 
-from build123d import Plane, Pos, Solid, Vector
+from build123d import Plane, Pos, Rot, Solid, Vector
 
 import math
 
@@ -9,12 +9,12 @@ from .. import gears
 from .common import cyl, polar, prism, radial_box, single, tube, twisted_prism
 
 
-def _twist(d, teeth, hand):
-    """Turn of the top face, degrees.  hand is +1 or -1."""
+def _twist(d, teeth, hand, height=None):
+    """Turn of the top face, degrees.  hand is +1 or -1.  height defaults to the tooth width."""
     if not d.helical:
         return 0.0
     radius = d.m * teeth / 2
-    return hand * math.degrees(d.w * math.tan(math.radians(d.helix_deg)) / radius)
+    return hand * math.degrees((d.w if height is None else height) * math.tan(math.radians(d.helix_deg)) / radius)
 
 
 def sun(d):
@@ -38,6 +38,12 @@ def planet(d):
 
 def ring(d):
     """Plain cylinder outside, teeth inside, one round groove for the loose anti-rotation pin."""
-    body = cyl(d.ring_od, d.ring_h) - twisted_prism(gears.ring_wire(d), d.ring_h, 0.0, _twist(d, d.zr, 1))
+    # Internal mesh keeps the planet hand, opposite the sun.
+    twist = _twist(d, d.zr, -1, d.ring_h)
+    cavity = twisted_prism(gears.ring_wire(d), d.ring_h, 0.0, twist)
+    if d.helical:
+        # Ring teeth start below the planets.  Turn the cavity so the section at the planet face matches the 2D mesh.
+        cavity = Rot(0, 0, -twist * (d.gear_z0 - d.floor_z) / d.ring_h) * cavity
+    body = cyl(d.ring_od, d.ring_h) - cavity
     x, y = polar(d.key_r, d.key_angle)
     return single(body - cyl(d.key_hole_d, d.ring_h, 0, x, y))

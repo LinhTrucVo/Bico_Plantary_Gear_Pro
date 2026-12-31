@@ -9,8 +9,9 @@ const el = (tag, props = {}, ...children) => {
 };
 const json = async (url) => (await fetch(url)).json();
 
-const [{ options, defaults }, first, build] = await Promise.all([json("schema.json"), json("default.json"), json("build.json")]);
+const [{ options, defaults, presets }, first, build] = await Promise.all([json("schema.json"), json("default.json"), json("build.json")]);
 const values = { ...defaults, ...fromHash() };
+if (presets && presets[values.preset]) Object.assign(values, presets[values.preset], fromHash());
 const viewer = new Viewer($("view"));
 let ready = false, busy = false, dirty = false, valid = true;
 
@@ -37,10 +38,13 @@ function buildForm() {
   form.replaceChildren();
   const groups = Map.groupBy ? Map.groupBy(options, (o) => o.group) : options.reduce((m, o) => m.set(o.group, [...(m.get(o.group) || []), o]), new Map());
   let open = true;
+  const hideDetail = options.some((o) => o.role === "preset");
   for (const [name, list] of groups) {
+    const shown = list.filter((o) => !(hideDetail && o.role === "detail"));
+    if (!shown.length) continue;
     const box = el("details", { open }, el("summary", { textContent: name }));
     open = false;
-    for (const o of list) {
+    for (const o of shown) {
       const id = "opt-" + o.key;
       let input;
       if (o.choices) {
@@ -53,6 +57,7 @@ function buildForm() {
         if (o.choices) values[o.key] = o.choices.find(([v]) => String(v) === input.value)[0];
         else if (input.value === "") input.value = values[o.key];
         else values[o.key] = +input.value;
+        if (o.role === "preset" && presets && presets[values[o.key]]) Object.assign(values, presets[values[o.key]]);
         onChange();
       });
       const field = el("div", { className: "field" }, el("label", { htmlFor: id, textContent: o.label }),
@@ -203,6 +208,7 @@ $("load-config").addEventListener("change", async (e) => {
   try {
     const data = JSON.parse(await file.text());
     for (const o of options) if (o.key in data) values[o.key] = data[o.key];
+    if (data.preset && presets && presets[data.preset]) Object.assign(values, presets[data.preset], data);
     buildForm();
     onChange();
   } catch {

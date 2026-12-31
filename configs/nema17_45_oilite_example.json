@@ -1,0 +1,12 @@
+{
+  "output_support": "bushing",
+  "planet_support": "bushing",
+  "tooth_h": 10,
+  "carrier_shaft_h": 21.8,
+  "out_bush_bore": 40,
+  "out_bush_od": 44,
+  "out_bush_h": 12,
+  "planet_bush_od": 8,
+  "planet_bush_bore": 6,
+  "planet_bush_h": 10
+}

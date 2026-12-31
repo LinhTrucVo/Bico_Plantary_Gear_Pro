@@ -1,0 +1,9 @@
+{
+  "preset": "bldc_2808_45",
+  "module": "1",
+  "motor": "bldc_2808",
+  "tooth": "spur",
+  "ratio": "4.5",
+  "output_support": "6908",
+  "planet_support": "bearing"
+}

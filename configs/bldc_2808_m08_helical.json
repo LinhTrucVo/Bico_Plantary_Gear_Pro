@@ -1,0 +1,9 @@
+{
+  "preset": "bldc_2808_m08",
+  "module": "0.8",
+  "motor": "bldc_2808",
+  "tooth": "helical",
+  "ratio": "4.5",
+  "output_support": "6908",
+  "planet_support": "bearing"
+}

@@ -33,8 +33,8 @@ def plate(d):
         body += cyl(d.lug_d, d.wall_z, 0, x, y)
     body += tube(d.boss_d, d.bore_d, d.boss_z - d.floor_z, d.floor_z)
     for x, y in d.motor_holes:
-        body -= cyl(d.motor_thr_d, d.boss_z - d.motor_csk_h, 0, x, y)
-        body -= cyl(d.motor_csk_d, d.motor_csk_h, d.boss_z - d.motor_csk_h, x, y)
+        body -= cyl(d.motor_thr_d, d.motor_screw_z - d.motor_csk_h, 0, x, y)
+        body -= cyl(d.motor_csk_d, d.motor_csk_h, d.motor_screw_z - d.motor_csk_h, x, y)
     for x, y in d.extra_motor_holes:
         body -= cyl(d.extra_motor_thr_d, d.nema23_csk_z, 0, x, y)
         body -= cyl(d.extra_motor_csk_d, d.wall_z - d.nema23_csk_z, d.nema23_csk_z, x, y)
@@ -43,7 +43,8 @@ def plate(d):
         body -= hexagon(d.nut_pocket_af, d.nut_pocket_h, 0, x, y, deg)
     body -= cyl(d.key_hole_d, d.key_h, d.floor_z, *polar(d.key_r, d.key_angle))
     for deg in d.washer_angles:
-        body -= radial_box(d.bore_d / 2 - 1, d.washer_seat_r, d.washer_seat_w, deg, d.boss_z - d.washer_z0, d.washer_z0)
+        r0 = d.bore_d / 2 - 1 if d.reviewed else d.washer_od / 2 - 1.5
+        body -= radial_box(r0, d.washer_seat_r, d.washer_seat_w, deg, d.boss_z - d.washer_z0, d.washer_z0)
     for deg in d.lug_key_angles:
         body -= _lug_key(d, deg, d.lug_slot_h, d.wall_z - d.lug_slot_h, d.lug_slot_grow)
     return single(body)

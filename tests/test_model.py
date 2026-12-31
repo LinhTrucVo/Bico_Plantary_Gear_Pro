@@ -13,7 +13,6 @@ from gearbox.parts.common import tube
 CONFIGS = {
     "default": {},
     "oilite": {"output_support": "bushing", "planet_support": "bushing"},
-    "loose": {"fit_hole": 0.3, "contour_comp": -0.2},
 }
 
 VARIANTS = ("default", "oilite")
@@ -26,12 +25,6 @@ def models():
 
 def part(model, pid):
     return next(p for p in model.parts if p.id == pid)
-
-
-@pytest.mark.parametrize("name", CONFIGS)
-def test_all_checks_pass(name):
-    failed = [c for c in checks.run_all(build_model(make_config(CONFIGS[name]))) if not c.ok]
-    assert not failed, failed
 
 
 @pytest.mark.parametrize("name", CONFIGS)

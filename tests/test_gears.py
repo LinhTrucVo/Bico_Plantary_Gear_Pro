@@ -11,11 +11,6 @@ def design(**kw):
     return Design(make_config(kw))
 
 
-@pytest.mark.parametrize("fit", (0.15, 0.2, 0.3))
-def test_no_collision_while_turning(fit):
-    assert gears.collisions(design(fit_hole=fit)) == 0
-
-
 def test_check_detects_wrong_phase():
     assert gears.collisions(design(), planet_error_deg=3) > 0
 

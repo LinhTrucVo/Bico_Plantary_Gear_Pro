@@ -1,0 +1,60 @@
+[
+ {
+  "options": {
+   "module": "1",
+   "motor": "nema17",
+   "tooth": "spur",
+   "ratio": "4.5",
+   "output_support": "6908",
+   "planet_support": "bearing"
+  },
+  "ok": true,
+  "problems": [],
+  "layout": {
+   "motor": "NEMA17",
+   "motor_size_mm": 42.3,
+   "housing_od_mm": 75.0,
+   "height_mm": 37.9,
+   "housing_minus_motor_mm": 32.7,
+   "teeth": "16/20/56",
+   "ratio": 4.5
+  },
+  "economy": {
+   "support": "vòng bi",
+   "optimal": true,
+   "notes": [
+    "ổn về tỷ số, kiểu răng, module và thân so với motor"
+   ]
+  },
+  "checks": null
+ },
+ {
+  "options": {
+   "module": "1",
+   "motor": "nema17",
+   "tooth": "spur",
+   "ratio": "4.5",
+   "output_support": "bushing",
+   "planet_support": "bearing"
+  },
+  "ok": true,
+  "problems": [],
+  "layout": {
+   "motor": "NEMA17",
+   "motor_size_mm": 42.3,
+   "housing_od_mm": 75.0,
+   "height_mm": 37.9,
+   "housing_minus_motor_mm": 32.7,
+   "teeth": "16/20/56",
+   "ratio": 4.5
+  },
+  "economy": {
+   "support": "bạc đồng",
+   "optimal": true,
+   "notes": [
+    "ổn về tỷ số, kiểu răng, module và thân so với motor"
+   ]
+  },
+  "checks": null
+ }
+]

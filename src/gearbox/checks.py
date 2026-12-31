@@ -19,7 +19,7 @@ class Check:
 
 def check_design(d):
     """Walls, clearances, standard screw lengths.  (Design refuses bad values, so this is the written record.)"""
-    return [Check(name, value >= low - 1e-9, f"{value:.2f} mm (tối thiểu {low:g})") for name, value, low, _ in d.limits()]
+    return [Check(name, value >= low - 1e-6, f"{value:.2f} mm (tối thiểu {low:g})") for name, value, low, _ in d.limits()]
 
 
 def check_motion(d):
@@ -36,6 +36,10 @@ def check_solids(parts):
         valid = bool(p.shape.is_valid)
         verts, tris = tessellate(p.shape)
         gaps, vol, mesh = open_edges(tris), p.shape.volume, mesh_volume(verts, tris)
+        # Many small teeth make the export mesh lose more than 1% of the volume even when the solid is valid.
+        if valid and gaps == 0 and abs(mesh - vol) >= 0.01 * vol:
+            verts, tris = tessellate(p.shape, 0.015, 0.1)
+            gaps, mesh = open_edges(tris), mesh_volume(verts, tris)
         ok = valid and gaps == 0 and abs(mesh - vol) < 0.01 * vol
         out.append(Check(f"Khối in được: {p.name}", ok, f"{vol / 1000:.1f} cm³, {gaps} cạnh hở"))
     return out

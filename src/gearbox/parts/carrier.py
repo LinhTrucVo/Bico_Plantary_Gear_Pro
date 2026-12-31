@@ -16,9 +16,11 @@ def carrier(d):
     for dia, x, y in holes:
         body -= cyl(dia, d.out_depth, top - d.out_depth, x, y)
     body -= cyl(d.out_bore_d, d.out_bore_depth, top - d.out_bore_depth)
+    if d.motor_shaft_bore_h:
+        body -= cyl(d.motor_shaft_bore_d, d.motor_shaft_bore_h)
     for dia, x, y in [(d.out_bore_d, 0.0, 0.0)] + holes:
         k = d.carrier_key_comp
-        body -= radial_box(dia / 2 - 0.5, dia / 2 + d.bore_key + k, d.bore_key + k, d.bore_key_angle,
+        body -= radial_box(dia / 2 - 0.5, dia / 2 + d.bore_key + k, d.bore_key + k, d.out_key_angle,
                            d.out_bore_depth, top - d.out_bore_depth, x, y)
     for deg in d.out_screw_angles:
         x, y = polar(1.0, deg)

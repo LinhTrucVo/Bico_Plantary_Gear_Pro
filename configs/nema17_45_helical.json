@@ -1,0 +1,9 @@
+{
+  "preset": "nema17_45_helical",
+  "module": "1",
+  "motor": "nema17",
+  "tooth": "helical",
+  "ratio": "4.5",
+  "output_support": "6908",
+  "planet_support": "bearing"
+}

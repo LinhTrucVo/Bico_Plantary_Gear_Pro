@@ -11,6 +11,8 @@ Project overview, folder structure, file roles and commands are in [README.md](R
 
 ## Verify your change
 
+Do not run tests, `gearbox check`, `pytest`, `gearbox build` or `gearbox web` unless the user asks.
+
 Commands are described in the README.
 
 - Docs only: nothing to run.

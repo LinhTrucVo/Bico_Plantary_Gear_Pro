@@ -83,9 +83,13 @@ def sleeve_62(d):
     return single(body - radial_arc(r, k + d.stack_key_fit, d.stack_key_angle, d.out_h))
 
 
-def shaft_key(d):
+def shaft_key(d, output=False):
     """Fills the flat of a D shaft; its rib sits in the 1x1 groove of the sun bore / carrier bore."""
-    fx, r, hw, tip = d.shaft_key_flat_x, d.shaft_key_r, d.shaft_key_rib_w / 2, d.shaft_key_tip_r
+    if output:
+        fx, r, tip = d.out_shaft_key_flat_x, d.out_shaft_key_r, d.out_shaft_key_tip_r
+    else:
+        fx, r, tip = d.shaft_key_flat_x, d.shaft_key_r, d.shaft_key_tip_r
+    hw = d.shaft_key_rib_w / 2
     base = math.radians(d.bore_key_angle)
     cs, sn = math.cos(base), math.sin(base)
     at = lambda u, t: (u * cs - t * sn, u * sn + t * cs)

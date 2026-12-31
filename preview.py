@@ -54,10 +54,10 @@ def cached_ring(make_ring):
 
 
 # %% 2. preview: run after each change (save the file first)
-# CONFIG = Path(__file__).parent / "configs" / "default.json"
-CONFIG = Path(__file__).parent / "configs" / "oilite.json"
-# EXPLODE = True      # True: pull the parts apart along the axis, in assembly order.  False: assembled
-EXPLODE = False
+CONFIG = Path(__file__).parent / "configs" / "nema17_45.json"
+# CONFIG = Path(__file__).parent / "configs" / "bldc_2808_m08_helical.json"
+EXPLODE = True      # True: pull the parts apart along the axis, in assembly order.  False: assembled
+# EXPLODE = False
 
 if not hasattr(gear_parts.ring, "is_cached"):       # again after every reload: reloading restores the plain ring()
     gear_parts.ring = cached_ring(gear_parts.ring)
